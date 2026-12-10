@@ -1,0 +1,307 @@
+diff --git a/packages/agents/src/vector.ts b/packages/agents/src/vector.ts
+index 9ffe791..0aabe88 100644
+--- a/packages/agents/src/vector.ts
++++ b/packages/agents/src/vector.ts
+@@ -332,7 +332,7 @@ export interface VectorSceneInput {
+ 
+ export const STAGING_RULES = `Staging (code does the physics — do not give pixel y or height for things on the floor):
+ - Real things (a named machine, building, landmark, artwork, uniform, vehicle) get "reference" so they are drawn from a real photo; generic things (a desk, a cup) do not need it.
+-- A formula or a series of real numbers that the narration states (science, math, money, growth) can go on a Manim board: set "math" on the shot (steps: up to 4 LaTeX formulas, math only and ASCII, each morphs into the next; graph: the real data points as line or bar, axis labels in the episode language). The board fills the middle of the frame (x 440-1480, y 250-810): keep characters at the sides (x < 400 or x > 1520), no props in the middle, at most an info card as text. Only when the narration really gives the formula or the numbers; never invent data.
++- A formula or a series of real numbers that the narration states (science, math, money, growth) can go on a Manim board: set "math" on the shot (steps: up to 4 LaTeX formulas, math only and ASCII, each morphs into the next; graph: the real data points as line or bar, axis labels in the episode language). The board fills the middle of the frame (x 440-1480, y 250-810): keep characters at the sides (x < 400 or x > 1520), no props in the middle, at most an info card as text. Only when the narration really gives the formula or the numbers; never invent data. For a physical idea that needs motion instead of data, "math.scene" draws a ready-made animation from real equations (no numbers to invent): kind "orbit" (a planet on an ellipse with the Sun at a focus and two equal-time sectors: Kepler's laws; eccentricity 0–0.85), "cannon" (Newton's cannon: balls fired faster until one circles the Earth, i.e. gravity bends the path, the Moon is always falling) or "inverse_square" (the same light or force spread over 1, 4 and 9 squares at 1, 2 and 3 times the distance). It may share the board with one formula step (e.g. the law itself). Use it only in the shot whose narration describes that idea.
+ - Real-world facts are never drawn from memory. A map, globe, country outline, border, front line or route is a background with "map" (ISO alpha-3 country codes, cities as markers with lon/lat, journeys as routes; "globe" for planet scale); people can stand in front of it. A national flag is a prop with "flag" (ISO alpha-2 code, or "ottoman"); pole=true for a standing flag, false to hold it or hang it. For anything historical, set the map's "year": the borders are then drawn as they were in that year (historical atlas data) and today's countries are not drawn; highlight historical states with "polities" (English Wikipedia titles such as "Ottoman Empire", "Byzantine Empire") and name them in "label". A highlight label names the highlighted state; a strait, sea, river, battle site or city is a marker with its own label, never a highlight label. To show a small area (a strait, a city and its surroundings), leave "focus" empty and put markers there.
+ - Backgrounds are empty room shells. Furniture (desk, table, chair, machine, shelf) is a prop you place on the floor.
+ - Floor placement: give x (0–1920, bottom-centre) and depth (0 = right at the camera, 0.3 = front of the room, 0.6 = middle, 1 = against the back wall). Code computes where the feet/base touch the floor, the perspective scale and the real size; things with larger depth are drawn behind.
+diff --git a/packages/core/src/vector.ts b/packages/core/src/vector.ts
+index 8b72331..71f9c7c 100644
+--- a/packages/core/src/vector.ts
++++ b/packages/core/src/vector.ts
+@@ -405,6 +405,14 @@ export const MathSpec = z.object({
+       yLabel: z.string().max(30).optional(),
+     })
+     .optional(),
++  scene: z
++    .object({
++      kind: z.enum(["orbit", "cannon", "inverse_square"]).describe("orbit: a planet on an ellipse with the Sun at a focus and two equal-time sectors (Kepler's laws); cannon: Newton's cannon, balls fired faster and faster until one circles the Earth; inverse_square: the same light or force spread over 1, 4 and 9 squares at 1, 2 and 3 times the distance"),
++      eccentricity: z.number().min(0).max(0.85).optional().describe("orbit only: 0 circle … 0.85 very long ellipse (default 0.6)"),
++      label: z.string().max(30).optional().describe("One short caption in the episode language"),
++    })
++    .optional()
++    .describe("A physics animation drawn by code from real equations (no data to invent); it may share the board with one formula step"),
+ });
+ export type MathSpec = z.infer<typeof MathSpec>;
+ 
+diff --git a/packages/pipeline/src/manim.ts b/packages/pipeline/src/manim.ts
+index 8d2014a..249c239 100644
+--- a/packages/pipeline/src/manim.ts
++++ b/packages/pipeline/src/manim.ts
+@@ -75,7 +75,7 @@ const num = (n: number) => String(+n.toFixed(4));
+ 
+ /** Çekim süresine göre canlandırma süreleri: önce animasyonlar, kalan süre adımlar arasında eşit bekleme. */
+ export function boardTiming(spec: MathSpec, sec: number): { runs: number[]; wait: number } {
+-  const runs = [...spec.steps.map((_, i) => (i === 0 ? 1.2 : 1)), ...(spec.graph ? [0.8, 1.5] : [])];
++  const runs = [...spec.steps.map((_, i) => (i === 0 ? 1.2 : 1)), ...(spec.graph ? [0.8, 1.5] : []), ...(spec.scene ? [1, 1, 3] : [])];
+   const available = Math.max(1, sec - 0.3);
+   const base = runs.reduce((a, b) => a + b, 0);
+   const k = Math.min(1, available / base);
+@@ -87,9 +87,10 @@ export function boardScript(spec: MathSpec, sec: number, accent: string): string
+   const { runs, wait } = boardTiming(spec, sec);
+   let r = 0;
+   const run = () => num(runs[r++]!);
+-  const both = spec.steps.length > 0 && spec.graph !== undefined;
++  const both = spec.steps.length > 0 && (spec.graph !== undefined || spec.scene !== undefined);
+   const out = [
+     "from manim import *",
++    ...(spec.scene ? ["import math", "import numpy as np", "", ...PHYSICS_PY.split("\n")] : []),
+     "",
+     'INK = "#f4f1ea"',
+     `ACCENT = ${py(accent)}`,
+@@ -143,9 +144,128 @@ export function boardScript(spec: MathSpec, sec: number, accent: string): string
+     }
+     line(`self.wait(${num(wait * 2)})`);
+   }
++  if (spec.scene) sceneLines(spec, both, run, wait).forEach(line);
+   return `${out.join("\n")}\n`;
+ }
+ 
++/**
++ * Fizik animasyonları için saf Python (yalnız `math`): Kepler denklemi ve Newton topu. Modelin yazdığı kod yok; yalnız
++ * sayısal parametreler (dışmerkezlik, başlık) gelir. Testte doğrudan çalıştırılır.
++ */
++export const PHYSICS_PY = [
++  "def kepler_E(M, e):",
++  "    E = M if e < 0.8 else math.pi",
++  "    for _ in range(60):",
++  "        d = (E - e * math.sin(E) - M) / (1 - e * math.cos(E))",
++  "        E -= d",
++  "        if abs(d) < 1e-12:",
++  "            break",
++  "    return E",
++  "",
++  "",
++  "def orbit_pos(M, a, e):",
++  '    """Konum (odağa göre): günberi sağda, M ortalama anomali, saat yönünün tersine."""',
++  "    E = kepler_E(M, e)",
++  "    return (a * (math.cos(E) - e), a * math.sqrt(1 - e * e) * math.sin(E))",
++  "",
++  "",
++  "def cannon_path(v, t_max=7.0, dt=0.002, ground=0.9):",
++  '    """GM=1, r0=1: dağ tepesinden (Newton çizimindeki gibi) yatay atış; yer çekimi 1/r^2 (kick-drift-kick). Zemin yarıçapı `ground`: inince son nokta zemine oturur."""',
++  "    x, y, vx, vy = 0.0, 1.0, v, 0.0",
++  "    pts = [(x, y)]",
++  "    for _ in range(int(t_max / dt)):",
++  "        r3 = (x * x + y * y) ** 1.5",
++  "        vx -= x / r3 * dt / 2",
++  "        vy -= y / r3 * dt / 2",
++  "        nx, ny = x + vx * dt, y + vy * dt",
++  "        r3 = (nx * nx + ny * ny) ** 1.5",
++  "        vx -= nx / r3 * dt / 2",
++  "        vy -= ny / r3 * dt / 2",
++  "        if nx * nx + ny * ny < ground * ground:",
++  "            r0, r1 = math.hypot(x, y), math.hypot(nx, ny)",
++  "            f = (r0 - ground) / (r0 - r1) if r0 != r1 else 0.0",
++  "            pts.append((x + (nx - x) * f, y + (ny - y) * f))",
++  "            break",
++  "        x, y = nx, ny",
++  "        pts.append((x, y))",
++  "    return pts",
++].join("\n");
++
++/** Fizik sahnesi: formül (varsa) üstte, animasyon altta; süreler `boardTiming`'in son üç diliminden. */
++function sceneLines(spec: MathSpec, both: boolean, run: () => string, wait: number): string[] {
++  const sc = spec.scene!;
++  const out: string[] = [];
++  const cy = both ? "DOWN * 0.9" : "ORIGIN";
++  const k = both ? 0.8 : 1;
++  const w = num(wait);
++  const cap = sc.label ? [`cap = Text(${py(sc.label)}, font_size=28, color=INK).move_to(${both ? "DOWN * 3.5" : "DOWN * 3.6"})`] : [];
++  if (sc.kind === "orbit") {
++    const e = sc.eccentricity ?? 0.6;
++    out.push(
++      `a = ${num(both ? 2.4 : 3.4)}; e = ${num(e)}; b = a * math.sqrt(1 - e * e)`,
++      `center = np.array([-a * e / 2, 0, 0]) + ${cy}`,
++      "focus = center + RIGHT * (a * e)",
++      'ell = Ellipse(width=2 * a, height=2 * b, color=INK, stroke_width=3).move_to(center)',
++      'sun = Dot(focus, radius=0.22, color="#ffd84d")',
++      'planet = Dot(focus + RIGHT * (a * (1 - e)), radius=0.13, color=ACCENT)',
++      "def sector(m0, m1, col):",
++      "    pts = [focus + np.array([*orbit_pos(m0 + (m1 - m0) * i / 28, a, e), 0]) for i in range(29)]",
++      "    return Polygon(focus, *pts, color=col, fill_color=col, fill_opacity=0.4, stroke_width=1)",
++      'sec1 = sector(-0.45, 0.45, ACCENT)',
++      'sec2 = sector(math.pi - 0.45, math.pi + 0.45, "#7ee0a1")',
++      ...cap,
++      `self.play(Create(ell), FadeIn(sun), run_time=${run()})`,
++      `self.play(FadeIn(sec1), FadeIn(sec2), FadeIn(planet), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
++      "tr = ValueTracker(0)",
++      "planet.add_updater(lambda m: m.move_to(focus + np.array([*orbit_pos(tr.get_value(), a, e), 0])))",
++      `self.play(tr.animate.set_value(2 * math.pi), run_time=${run()}, rate_func=linear)`,
++      `self.wait(${w})`,
++    );
++  } else if (sc.kind === "cannon") {
++    const R = num(2 * k);
++    out.push(
++      `R = ${R}; c0 = ${cy}`,
++      'earth = Circle(radius=R * 0.9, color="#4aa3ff", fill_color="#1d4f91", fill_opacity=0.85, stroke_width=3).move_to(c0)',
++      'mount = Polygon(c0 + UP * R * 0.9 + LEFT * 0.4, c0 + UP * R, c0 + UP * R * 0.9 + RIGHT * 0.4, color="#8a7f6a", fill_color="#8a7f6a", fill_opacity=1, stroke_width=0)',
++      'gun = Dot(c0 + UP * R, radius=0.09, color=INK)',
++      'cols = ["#9aa4b2", "#c8d3e0", ACCENT, "#ff9f6b"]',
++      "paths = []",
++      "for v, col in zip([0.5, 0.8, 1.0, 1.1], cols):",
++      "    pts = [c0 + np.array([x * R, y * R, 0]) for x, y in cannon_path(v)[::6]]",
++      "    paths.append(VMobject(color=col, stroke_width=5).set_points_as_corners(pts))",
++      ...cap,
++      `self.play(FadeIn(earth), FadeIn(mount), FadeIn(gun), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
++      `self.play(Create(paths[0]), Create(paths[1]), run_time=${run()}, rate_func=linear)`,
++      `self.play(Create(paths[2]), Create(paths[3]), run_time=${run()}, rate_func=linear)`,
++      `self.wait(${w})`,
++    );
++  } else {
++    const u = num(0.9 * k);
++    out.push(
++      `u = ${u}; src = np.array([-6.0, 0, 0]) + ${cy}; step = ${num(2.2 * k)}`,
++      'source = Dot(src, radius=0.14, color="#ffd84d")',
++      "grids = VGroup()",
++      "rays = VGroup()",
++      "tags = VGroup()",
++      "for d in (1, 2, 3):",
++      "    cx = src[0] + d * step",
++      "    cells = VGroup(*[Square(side_length=u, color=ACCENT, fill_color=ACCENT, fill_opacity=0.55, stroke_color=INK, stroke_width=2).move_to([cx + (i - (d - 1) / 2) * u, src[1] + (j - (d - 1) / 2) * u, 0]) for i in range(d) for j in range(d)])",
++      "    grids.add(cells)",
++      '    tags.add(MathTex(["1", r"\frac{1}{4}", r"\frac{1}{9}"][d - 1], color=INK).scale(0.8).next_to(cells, UP, buff=0.3))',
++      '    tags.add(MathTex(["r", "2r", "3r"][d - 1], color=INK).scale(0.7).next_to(cells, DOWN, buff=0.3))',
++      "far = grids[2]",
++      "for corner in (far.get_corner(UL), far.get_corner(UR), far.get_corner(DL), far.get_corner(DR)):",
++      "    rays.add(Line(src, corner, color=INK, stroke_width=1.5, stroke_opacity=0.7))",
++      ...cap,
++      `self.play(FadeIn(source), Create(rays), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
++      `self.play(LaggedStart(*[FadeIn(g) for g in grids], lag_ratio=0.5), run_time=${run()})`,
++      `self.play(FadeIn(tags), run_time=${run()})`,
++      `self.wait(${w})`,
++    );
++  }
++  return out;
++}
++
+ /** Ortam değişkenleri (testte elle verilir). */
+ export type Env = Record<string, string | undefined>;
+ 
+@@ -191,7 +311,7 @@ async function findFile(dir: string, name: string): Promise<string | undefined>
+ 
+ /** Tahtayı render eder ve saydam WebM baytlarını döndürür; çalışma klasörü sonra silinir. */
+ export async function renderBoard(spec: MathSpec, sec: number, accent: string, dir: string, run: BoardRun = spawnRun, env: Env = process.env): Promise<Uint8Array> {
+-  if (!spec.steps.length && !spec.graph) throw new LocalizedError(msg("err.math.empty"));
++  if (!spec.steps.length && !spec.graph && !spec.scene) throw new LocalizedError(msg("err.math.empty"));
+   const exe = manimPath(env);
+   if (!existsSync(exe)) throw new LocalizedError(msg("err.math.unavailable", { path: exe }));
+   await rm(dir, { recursive: true, force: true });
+diff --git a/packages/pipeline/src/pipeline.ts b/packages/pipeline/src/pipeline.ts
+index aba5514..6639cc9 100644
+--- a/packages/pipeline/src/pipeline.ts
++++ b/packages/pipeline/src/pipeline.ts
+@@ -186,7 +186,7 @@ type AssetBrief = VectorAssetBrief & { reference?: string; /** Kadro ya da nesne
+ 
+ /** Harita/bayrak üreticisinin sürümü (kütüphane anahtarının parçası). */
+ /** Manim tahtası betiği değişince eski klipler yeniden üretilsin. */
+-const MATH_VERSION = "math1";
++const MATH_VERSION = "math2";
+ // geo2: küre haritası 3D doku ve izdüşüm bilgisiyle (three.js küresi). geo3: odak ülkenin denizaşırı parçaları kadrajı
+ // açmaz (homeParts; ABD haritası Alaska yüzünden dünya ölçeğindeydi).
+ const GEO_VERSION = "geo3";
+diff --git a/packages/pipeline/test/manim-scene.test.ts b/packages/pipeline/test/manim-scene.test.ts
+new file mode 100644
+index 0000000..d46f6ce
+--- /dev/null
++++ b/packages/pipeline/test/manim-scene.test.ts
+@@ -0,0 +1,57 @@
++import { spawnSync } from "node:child_process";
++import { describe, expect, it } from "vitest";
++import { MathSpec } from "@ys/core";
++import { boardScript, PHYSICS_PY, renderBoard } from "../src/manim.ts";
++
++const py = (code: string) => {
++  const r = spawnSync("python3", ["-I", "-c", code], { encoding: "utf8" });
++  if (r.status !== 0) throw new Error(r.stderr);
++  return r.stdout.trim();
++};
++const num = (code: string) => Number(py(`import math\n${PHYSICS_PY}\n${code}`));
++
++describe("fizik animasyonları: denklemler", () => {
++  it("Kepler: günberi/günöte uzaklıkları ve eşit zamanda eşit alan", () => {
++    expect(num("a,e=3.4,0.6\nx,y=orbit_pos(0,a,e)\nprint(math.hypot(x,y)/(a*(1-e)))")).toBeCloseTo(1, 9);
++    expect(num("a,e=3.4,0.6\nx,y=orbit_pos(math.pi,a,e)\nprint(math.hypot(x,y)/(a*(1+e)))")).toBeCloseTo(1, 9);
++    const area = (m0: number) => num(`a,e=3.4,0.6\np=[orbit_pos(${m0}+0.9*i/400,a,e) for i in range(401)]\nA=sum(0.5*abs(p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1]) for i in range(400))\nprint(A/(math.pi*a*a*math.sqrt(1-e*e))*2*math.pi/0.9)`);
++    expect(area(-0.45)).toBeCloseTo(1, 3); // günberi sektörü = ΔM/2π × tüm elips
++    expect(area(Math.PI - 0.45)).toBeCloseTo(1, 3); // günöte sektörü aynı alan
++  });
++  it("Newton topu: yavaş mermi düşer, dairesel hız yörüngede kalır, daha hızlısı elips çizer", () => {
++    const end = (v: number) => num(`p=cannon_path(${v})\nprint(math.hypot(*p[-1]))`);
++    const minR = (v: number) => num(`p=cannon_path(${v})\nprint(min(math.hypot(*q) for q in p))`);
++    expect(end(0.5)).toBeCloseTo(0.9, 6); // zemine (r=0.9) oturur
++    expect(end(0.8)).toBeCloseTo(0.9, 6);
++    expect(num("print(len(cannon_path(0.5)))")).toBeLessThan(num("print(len(cannon_path(0.8)))")); // daha hızlı mermi daha uzağa gider;
++    expect(minR(1.0)).toBeGreaterThan(0.995); // dairesel: zemine (0.9) hiç değmez
++    expect(num("p=cannon_path(1.0)\nprint(max(abs(math.hypot(*q)-1) for q in p))")).toBeLessThan(0.005);
++    expect(num("p=cannon_path(1.1)\nprint(max(math.hypot(*q) for q in p))")).toBeGreaterThan(1.3);
++  });
++});
++
++describe("fizik animasyonları: betik", () => {
++  const spec = (scene: unknown, steps: string[] = []) => MathSpec.parse({ steps, scene });
++  for (const kind of ["orbit", "cannon", "inverse_square"] as const) {
++    for (const steps of [[], ["F = G \\frac{m_1 m_2}{r^2}"]]) {
++      it(`${kind} ${steps.length ? "formülle" : "tek başına"} geçerli Python üretir`, () => {
++        const src = boardScript(spec({ kind, label: "예시 캡션", eccentricity: 0.5 }, steps), 12, "#ffd84d");
++        expect(src).toContain("class MathBoard(Scene)");
++        expect(py(`import ast,sys\nast.parse(sys.stdin.read() if False else ${JSON.stringify(src)})\nprint("ok")`)).toBe("ok");
++        expect(src).toContain(kind === "orbit" ? "orbit_pos" : kind === "cannon" ? "cannon_path" : "FadeIn(tags)");
++        expect(src).toContain("예시 캡션");
++      });
++    }
++  }
++  it("süre toplamı çekim süresini aşmaz ve yalnız sahne yeterli bir tahtadır", async () => {
++    const total = [...boardScript(spec({ kind: "orbit" }), 8, "#fff").matchAll(/run_time=([\d.]+)/g)].reduce((s, m) => s + Number(m[1]), 0);
++    expect(total).toBeLessThanOrEqual(8);
++    await expect(renderBoard(MathSpec.parse({}), 5, "#fff", "x")).rejects.toThrow();
++  });
++  it("model kodu taşımaz: şema yalnız sayı ve kısa başlık kabul eder", () => {
++    expect(() => spec({ kind: "orbit", code: "import os" })).not.toThrow(); // bilinmeyen alan düşer
++    expect(spec({ kind: "orbit", code: "import os" }).scene).toEqual({ kind: "orbit" });
++    expect(() => spec({ kind: "evil" })).toThrow();
++    expect(() => spec({ kind: "orbit", eccentricity: 5 })).toThrow();
++  });
++});
+diff --git a/scripts/sh-board-preview.ts b/scripts/sh-board-preview.ts
+new file mode 100644
+index 0000000..3633256
+--- /dev/null
++++ b/scripts/sh-board-preview.ts
+@@ -0,0 +1,30 @@
++import { existsSync, mkdirSync, writeFileSync } from "node:fs";
++import { spawnSync } from "node:child_process";
++import { resolve } from "node:path";
++import { MathSpec } from "../packages/core/src/index.ts";
++import { renderBoard, boardAccent } from "../packages/pipeline/src/manim.ts";
++
++/**
++ * 과학 원리 애니메이션 시사: 영상 제작 없이 보드 3종(케플러 궤도, 뉴턴의 대포, 역제곱 법칙)만 그려
++ * .data/board-preview/*.mp4 (어두운 배경에 합성)로 저장하고 연다.   pnpm tsx scripts/sh-board-preview.ts
++ */
++if (existsSync(".env")) process.loadEnvFile(".env");
++const out = resolve(".data/board-preview");
++mkdirSync(out, { recursive: true });
++const accent = boardAccent(["#ffd84d", "#4aa3ff"]);
++const specs: [string, unknown, number][] = [
++  ["kepler", { steps: ["\\frac{T^2}{a^3} = \\text{const}"], scene: { kind: "orbit", eccentricity: 0.6, label: "같은 시간에 쓸고 간 넓이는 같다" } }, 10],
++  ["cannon", { scene: { kind: "cannon", label: "충분히 빠르면 떨어지면서도 지구를 돈다" } }, 10],
++  ["inverse-square", { steps: ["F = G \\frac{m_1 m_2}{r^2}"], scene: { kind: "inverse_square", label: "거리가 2배면 힘은 1/4" } }, 9],
++];
++for (const [name, raw, sec] of specs) {
++  process.stdout.write(`${name} 그리는 중... `);
++  try {
++    const bytes = await renderBoard(MathSpec.parse(raw), sec, accent, resolve(out, `_${name}`));
++    const webm = resolve(out, `${name}.webm`), mp4 = resolve(out, `${name}.mp4`);
++    writeFileSync(webm, bytes);
++    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x16181d:s=1040x560:r=30", "-c:v", "libvpx-vp9", "-i", webm, "-filter_complex", "[0][1]overlay=shortest=1,format=yuv420p", "-c:v", "libx264", mp4], { encoding: "utf8" });
++    console.log(r.status === 0 ? `✅ ${mp4}` : `웹엠 저장됨(합성 실패: ${r.stderr.slice(0, 120)})`);
++  } catch (e) { console.log(`❌ ${e instanceof Error ? e.message.slice(0, 300) : e}`); }
++}
++spawnSync("open", [out]);
