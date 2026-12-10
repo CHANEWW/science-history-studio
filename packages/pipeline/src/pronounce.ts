@@ -164,6 +164,37 @@ function split(token: string): { lead: string; core: string; tail: string } {
   return { lead, core, tail: rest.slice(core.length) };
 }
 
+/** 한자어 수 읽기 ("14" → "십사", "1572" → "천오백칠십이"). 일 단위 앞의 "일"은 십·백·천·만 앞에서 생략한다. */
+const SINO = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
+export function sinoKorean(n: number): string {
+  if (n === 0) return "영";
+  const under = (v: number): string =>
+    [[1000, "천"], [100, "백"], [10, "십"]].reduce((out, [unit, name]) => {
+      const d = Math.floor((v % ((unit as number) * 10)) / (unit as number));
+      return out + (d === 0 ? "" : (d === 1 ? "" : SINO[d]!) + name);
+    }, "") + SINO[v % 10]!;
+  const man = Math.floor(n / 10000);
+  const rest = n % 10000;
+  return (man ? (man === 1 ? "" : under(man)) + "만" : "") + (rest ? under(rest) : "");
+}
+
+/**
+ * 한국어: 숫자 바로 뒤에 붙은 "개월"은 한자어 수로 읽는다 ("14개월" → "십사개월"; TTS가 "열네 개월"로 읽는 일이 있다).
+ * 조사가 붙어도 유지된다 ("14개월을" → "십사개월을"). 쉼표가 든 수와 1만 이상도 처리한다.
+ */
+function sayKoreanCounter(token: string): string | undefined {
+  const m = /^(\d{1,3}(?:,\d{3})+|\d+)(개월.*)$/u.exec(token);
+  if (!m) return undefined;
+  const n = Number(m[1]!.replace(/,/g, ""));
+  return Number.isSafeInteger(n) && n < 1e8 ? `${sinoKorean(n)}${m[2]}` : undefined;
+}
+
+/**
+ * 한국어 연음 오독: TTS가 "독일 수학자"를 "독 + 일수학자"로 끊어 읽는다("일수"를 한 낱말로 본다).
+ * 해당 낱말 뒤에 쉼표를 하나 넣어 낱말 경계를 지킨다("독일," 하고 아주 짧게 쉰다). 자막(원문)은 그대로다.
+ */
+const KO_BOUNDARY: readonly { word: string; next: RegExp }[] = [{ word: "독일", next: /^수/u }];
+
 /** Okunuş planının bir parçası: özgün kelimeler ve TTS'e giden karşılıkları (değişmeyen kelimede ikisi aynı). */
 export interface SayGroup {
   written: string[];
@@ -205,6 +236,19 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
       }),
     );
     if (!hit) {
+      const counter = lang === "ko" ? sayKoreanCounter(tokens[i]!.replace(/^["'“‘«(\[]+/, "")) : undefined;
+      if (counter) {
+        const lead = /^["'“‘«(\[]*/.exec(tokens[i]!)![0];
+        groups.push({ written: [tokens[i]!], spoken: [lead + counter] });
+        i++;
+        continue;
+      }
+      const boundary = lang === "ko" && KO_BOUNDARY.some((b) => parts[i]!.core === b.word && parts[i]!.tail === "" && b.next.test(tokens[i + 1] ?? ""));
+      if (boundary) {
+        groups.push({ written: [tokens[i]!], spoken: [`${parts[i]!.lead}${parts[i]!.core},`] });
+        i++;
+        continue;
+      }
       const num = lang === "tr" ? (sayNumber(parts, i) ?? sayAbbreviation(parts, i)) : undefined;
       if (num) {
         groups.push({ written: tokens.slice(i, i + num.take), spoken: num.spoken.split(/\s+/) });

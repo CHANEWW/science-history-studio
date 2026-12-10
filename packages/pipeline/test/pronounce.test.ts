@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEXICON, restoreWords, sayPlan } from "../src/pronounce.ts";
+import { LEXICON, restoreWords, sayPlan, sinoKorean } from "../src/pronounce.ts";
 
 const tr = LEXICON.tr!;
 /** Okunuş metninin her kelimesine eşit süre veren sahte sağlayıcı zamanları. */
@@ -63,5 +63,30 @@ describe("Korean lexicon", () => {
     const ko = LEXICON.ko!;
     const plan = sayPlan("NASA가 GPS를 쓰고, 속도는 7 km/s입니다. Newton의 Principia.", ko, "ko");
     expect(plan.spoken).toBe("나사가 지피에스를 쓰고, 속도는 7 km/s입니다. 뉴턴의 프린키피아.");
+  });
+
+  it("한국어: 숫자 뒤의 '개월'은 한자어 수로 읽는다", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("14개월 동안 기록했다. (3개월을 쉬고 1,200개월 뒤", ko, "ko").spoken).toBe("십사개월 동안 기록했다. (삼개월을 쉬고 천이백개월 뒤");
+    // 다른 언어와 개월이 아닌 단위는 그대로 둔다.
+    expect(sayPlan("14개월", ko, "en").spoken).toBe("14개월");
+    expect(sayPlan("14개 3명 100000000000개월", ko, "ko").spoken).toBe("14개 3명 100000000000개월");
+  });
+  it("sinoKorean: 십사, 이십, 천오백칠십이, 일만 단위", () => {
+    expect(sinoKorean(0)).toBe("영");
+    expect(sinoKorean(14)).toBe("십사");
+    expect(sinoKorean(10)).toBe("십");
+    expect(sinoKorean(20)).toBe("이십");
+    expect(sinoKorean(100)).toBe("백");
+    expect(sinoKorean(1572)).toBe("천오백칠십이");
+    expect(sinoKorean(10000)).toBe("만");
+    expect(sinoKorean(23456)).toBe("이만삼천사백오십육");
+  });
+
+  it("한국어: '독일 수학자'는 낱말 경계에 쉼표를 넣고, 다른 경우는 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("1571년 독일 수학자 케플러가 태어났다", ko, "ko").spoken).toBe("1571년 독일, 수학자 케플러가 태어났다");
+    expect(sayPlan("독일 사람과 독일은 독일", ko, "ko").spoken).toBe("독일 사람과 독일은 독일");
+    expect(sayPlan("독일 수학자", ko, "en").spoken).toBe("독일 수학자");
   });
 });
