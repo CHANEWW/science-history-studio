@@ -14,7 +14,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { Ambience } from "./Ambience.tsx";
-import { captionPages, cutLook, cutsOf, type Cut } from "./cut.ts";
+import { CAPTION_FONT, captionFit, captionLineEm, captionPages, cutLook, cutsOf, type Cut } from "./cut.ts";
 import { stageFit, VectorScene } from "./Vector.tsx";
 import { Overlays } from "./Overlays.tsx";
 import { FilmScene } from "./motion-film/Film.tsx";
@@ -134,12 +134,15 @@ function Captions({ captions, typography }: { captions: Timeline["captions"]; ty
   const { fps, width, height } = useVideoConfig();
   const nowMs = (frame / fps) * 1000;
 
-  const pages = useMemo(() => captionPages(captions), [captions]);
+  const lineEm = captionLineEm(width, height, VERTICAL_SAFE.right);
+  const pages = useMemo(() => captionPages(captions, lineEm), [captions, lineEm]);
 
   const page = pages.find((p) => nowMs >= p.startMs && nowMs < p.startMs + p.durationMs);
   if (!page) return null;
   // Dikeyde altyazı platformun alt arayüzünün üstünde ve sağdaki düğmelerden uzakta (ortalı, iki yandan eşit pay).
   const tall = height > width;
+  // Tek satıra sığan (ya da az taşıp küçülerek sığan) sayfa asla ikiye bölünmez.
+  const fit = captionFit(page.tokens.map((t) => t.text).join(""), lineEm);
 
   return (
     <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: tall ? VERTICAL_SAFE.bottom + 20 : 90 }}>
@@ -148,12 +151,12 @@ function Captions({ captions, typography }: { captions: Timeline["captions"]; ty
           maxWidth: tall ? width - 2 * (VERTICAL_SAFE.right + 10) : "80%",
           textAlign: "center",
           fontFamily: typography ? fontFamily(TYPOGRAPHY_PAIRS[typography.pair].body) : "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif",
-          fontSize: 54,
+          fontSize: CAPTION_FONT * fit.scale,
           fontWeight: typography ? TYPOGRAPHY_PAIRS[typography.pair].body.weight : 800,
           lineHeight: 1.25,
           color: "white",
           textShadow: "0 3px 12px rgba(0,0,0,0.85)",
-          whiteSpace: "pre-wrap",
+          whiteSpace: fit.oneLine ? "nowrap" : "pre-wrap",
         }}
       >
         {page.tokens.map((t) => {

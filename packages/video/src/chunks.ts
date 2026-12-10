@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fontAsset, TYPOGRAPHY_PAIRS, sideAssetId, type Timeline } from "@ys/core";
-import { captionPages, cutsOf } from "./cut.ts";
+import { fontAsset, TYPOGRAPHY_PAIRS, VERTICAL_SAFE, sideAssetId, type Timeline } from "@ys/core";
+import { captionLineEm, captionPages, cutsOf } from "./cut.ts";
 
 /**
  * Parça parça render önbelleği (4 Kas): yönetmen notuyla yeniden oluşturulan iki sahne için ya da %80'de çöken render'dan
@@ -60,7 +60,7 @@ async function fileKey(publicDir: string, url: string, memo: Map<string, string>
 export async function chunkKeys(timeline: Timeline, ranges: ChunkRange[], publicDir: string, code: string): Promise<string[]> {
   const memo = new Map<string, string>();
   const ms = (frame: number) => (frame / timeline.fps) * 1000;
-  const pages = timeline.captions.length ? captionPages(timeline.captions) : [];
+  const pages = timeline.captions.length ? captionPages(timeline.captions, captionLineEm(timeline.width, timeline.height, VERTICAL_SAFE.right)) : [];
   const last = timeline.visuals.length - 1;
   // Episode: her çekim bir sonrakinin geçişi boyunca onun altında uzar (cutsOf); ilk çekime geçiş yok.
   const cuts = cutsOf(timeline.visuals, timeline.episodeId);

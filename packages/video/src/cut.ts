@@ -129,16 +129,102 @@ export interface CaptionPage {
 }
 
 const SENTENCE_END = /[.?!…。？！]["'”’)\]]*$/;
-const CLAUSE_END = /[,;:、，]["'”’)\]]*$/;
-/** Bir sayfadaki en çok karakter (Korece 54px'te iki satıra sığar). */
-const PAGE_MAX_CHARS = 40;
+/** Altyazı yazı boyu (px); Episode ile aynı. */
+export const CAPTION_FONT = 54;
+/** Hangul hecesi ~0,9 em, boşluk ~0,28 em, Latin ~0,55 em (Newton videosunda ölçüldü: 54px'te 29 hece + 9 boşluk 1536px'e sığdı, bir hece daha sığmadı). */
+const EM = { hangul: 0.9, space: 0.28, latin: 0.55, punct: 0.35 };
+/** Bir satırın güvenli doluluğu (kenar payı bırakılır). */
+const LINE_FILL = 0.97;
+/** Bir satıra bu orandan az taşan cümle yazı küçültülerek tek satıra sığdırılır (en çok %12). */
+const FIT_SHRINK = 1.12;
+
+/** Metnin yaklaşık genişliği (em). */
+export function emWidth(text: string): number {
+  let em = 0;
+  for (const ch of text) {
+    if (/\s/.test(ch)) em += EM.space;
+    else if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff\u3040-\u30ff]/.test(ch)) em += EM.hangul;
+    else if (/[.,;:!?…'"”’)\]]/.test(ch)) em += EM.punct;
+    else em += EM.latin;
+  }
+  return em;
+}
+
+/** Altyazı kutusunun bir satırına sığan em (dikeyde iki yandaki güvenli bölge çıkarılır, yatayda %80). */
+export function captionLineEm(width: number, height: number, safeRight: number): number {
+  const box = height > width ? width - 2 * (safeRight + 10) : width * 0.8;
+  return (box / CAPTION_FONT) * LINE_FILL;
+}
+
+/** Sayfa metni için yazı ölçeği (1 = tam boy) ve tek satır mı: tek satıra az taşıyorsa küçültülür, sığmıyorsa iki satır. */
+export function captionFit(text: string, lineEm: number): { scale: number; oneLine: boolean } {
+  const em = emWidth(text);
+  if (em <= lineEm) return { scale: 1, oneLine: true };
+  if (em <= lineEm * FIT_SHRINK) return { scale: lineEm / em, oneLine: true };
+  return { scale: 1, oneLine: false };
+}
+
+/** Yatay 1920 genişlikte bir satır (em). */
+const LINE_EM = captionLineEm(1920, 1080, 0);
+
+/**
+ * Kesim puanı: bu sözcükten sonra sayfa bölmek ne kadar doğal (yüksek = iyi, 0 = bölme).
+ * Korece'de tamlayıcı ("의"), sıfat biçimi ("-ㄴ/-는/-던/-ㄹ") ve alıntı eki ("-라고/-다고") sonrası arkası gelmeden bölünmez;
+ * "-지만/-는데" gibi bağlaç ekleri ve virgül doğal soluk yeridir ama ardındaki söz kısaysa yine de yanında kalır.
+ */
+const NO_BREAK = /(?:[가-힣]의|[가-힣]*(?:는|은|ㄴ|던|을|를|ㄹ|한|된|인|운|렇|른|적)|[가-힣]*(?:라고|다고|이라고|하고|라는|다는|이라는))$/;
+const SOFT_BREAK = /(?:지만|는데|니까|으며|면서|이고|해서|하며|이나|거나|이며|고|며|서|면|나|다가|아서|어서|으로|에서)$/;
+const HARD_BREAK = /[,;:、，]["'”’)\]]*$/;
+function breakScore(word: string, next: string | undefined): number {
+  if (HARD_BREAK.test(word)) return 3;
+  if (next === undefined) return 3;
+  if (/^(?:그러나|하지만|그리고|그래서|또한|한편|하지만|그런데|따라서)$/.test(next)) return 2.5;
+  if (NO_BREAK.test(word)) return 0;
+  if (SOFT_BREAK.test(word)) return 2;
+  return 1;
+}
+
 /** Bu kadar sessizlik cümleyi böler (ms). */
 const SENTENCE_GAP_MS = 900;
 /** Cümle bitince altyazı bu kadar daha kalır (sonraki sayfa başlamadıysa, ms). */
 const HOLD_MS = 0;
 
+/** Cümleyi `parts` sayfaya böler: her sayfa pageEm'i aşmaz, kesimler doğal yerlerde ve yarılar dengelidir. */
+function splitSentence<T extends { text: string }>(sentence: T[], parts: number, pageEm: number, em: (ws: T[]) => number): T[][] {
+  const n = sentence.length;
+  const total = em(sentence);
+  // En iyi bölme dinamik programla: sayfa dolgusunun hedeften sapması + kesim puanı.
+  const target = total / parts;
+  const best: { cost: number; from: number }[][] = Array.from({ length: parts + 1 }, () => Array.from({ length: n + 1 }, () => ({ cost: Infinity, from: -1 })));
+  best[0]![0] = { cost: 0, from: -1 };
+  for (let k = 1; k <= parts; k++) {
+    for (let j = 1; j <= n; j++) {
+      for (let i = k - 1; i < j; i++) {
+        const prev = best[k - 1]![i]!.cost;
+        if (prev === Infinity) continue;
+        const width = em(sentence.slice(i, j));
+        if (width > pageEm) continue;
+        const score = j === n ? 3 : breakScore(sentence[j - 1]!.text, sentence[j]!.text);
+        const cost = prev + ((width - target) / target) ** 2 * 4 + (3 - score) * 1.2;
+        if (cost < best[k]![j]!.cost) best[k]![j] = { cost, from: i };
+      }
+    }
+  }
+  if (best[parts]![n]!.cost === Infinity) {
+    // Tek sözcük bile sığmıyorsa ya da bölünemiyorsa: sığdığı kadar parça ver.
+    return parts < n ? splitSentence(sentence, parts + 1, pageEm, em) : sentence.map((w) => [w]);
+  }
+  const out: T[][] = [];
+  for (let j = n, k = parts; k > 0; k--) {
+    const i = best[k]![j]!.from;
+    out.unshift(sentence.slice(i, j));
+    j = i;
+  }
+  return out;
+}
+
 /** Altyazı sayfaları: cümle cümle (Korece: bir cümle bitmeden sonraki başlamaz, çakışma yok). */
-export function captionPages(captions: Timeline["captions"]): CaptionPage[] {
+export function captionPages(captions: Timeline["captions"], lineEm: number = LINE_EM): CaptionPage[] {
   const sentences: Timeline["captions"][number][][] = [];
   let cur: Timeline["captions"][number][] = [];
   captions.forEach((w, i) => {
@@ -151,28 +237,17 @@ export function captionPages(captions: Timeline["captions"]): CaptionPage[] {
   });
 
   const groups: Timeline["captions"][number][][] = [];
+  const em = (ws: Timeline["captions"][number][]) => emWidth(ws.map((w) => w.text).join(" "));
   for (const sentence of sentences) {
-    const len = (ws: typeof sentence) => ws.map((w) => w.text).join(" ").length;
-    if (len(sentence) <= PAGE_MAX_CHARS) {
+    // Tek satıra sığıyorsa (ya da az taşıyorsa, yazı küçülür) tek sayfa, tek satır.
+    if (em(sentence) <= lineEm * FIT_SHRINK) {
       groups.push(sentence);
       continue;
     }
-    // Uzun cümle: eşit parçalara böl, kesimi virgülün yanına çek.
-    const parts = Math.ceil(len(sentence) / PAGE_MAX_CHARS);
-    const target = len(sentence) / parts;
-    let part: typeof sentence = [];
-    let chars = 0;
-    sentence.forEach((w, i) => {
-      part.push(w);
-      chars += w.text.length + 1;
-      const rest = sentence.length - i - 1;
-      const cut = rest > 0 && (chars >= target || (CLAUSE_END.test(w.text) && chars >= target * 0.6));
-      if (cut || rest === 0) {
-        groups.push(part);
-        part = [];
-        chars = 0;
-      }
-    });
+    // Uzun cümle: sayfa başına en çok iki satır; kesimi en doğal yere koy, iki yarı birbirine yakın olsun.
+    const pageEm = lineEm * 2 * 0.92;
+    const parts = Math.max(2, Math.ceil(em(sentence) / pageEm));
+    groups.push(...splitSentence(sentence, parts, pageEm, em));
   }
 
   return groups.map((ws, gi) => {

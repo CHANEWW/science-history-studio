@@ -61,7 +61,7 @@ describe("çekim geçişleri", () => {
   });
 });
 
-import { captionPages } from "../src/cut.ts";
+import { captionFit, captionLineEm, captionPages, emWidth } from "../src/cut.ts";
 describe("captionPages (cümle bazlı)", () => {
   const w = (text: string, startMs: number, endMs: number) => ({ text, startMs, endMs });
   it("cümleleri ayırır, çakışmaz", () => {
@@ -73,5 +73,46 @@ describe("captionPages (cümle bazlı)", () => {
   it("긴 문장은 나뉜다", () => {
     const ws = Array.from({ length: 20 }, (_, i) => w("단어단어단어" + (i === 19 ? "." : ""), i * 300, i * 300 + 300));
     expect(captionPages(ws).length).toBeGreaterThan(1);
+  });
+
+  // 8 Ara'daki Newton videosunda görülen kötü kesimler: arkası gelmeden bölünmemeli.
+  const sentence = (text: string) => text.split(" ").map((t, i, a) => w(t + (i === a.length - 1 ? "." : ""), i * 400, i * 400 + 400));
+  const pageTexts = (text: string) => captionPages(sentence(text)).map((p) => p.tokens.map((t) => t.text).join(""));
+  it("한 줄에 들어가는 문장은 한 페이지", () => {
+    const text = "나무 아래서 뉴턴이 들려준 것은 번뜩임이 아니라 질문이 시작된 자리였다";
+    expect(pageTexts(text)).toEqual([text + "."]);
+  });
+  it.each([
+    "그 기록들은 사과가 떨어지는 것을 보았다고만 할 뿐 그 순간 중력의 법칙을 깨달았다는 이야기는 전혀 담고 있지 않습니다",
+    "한편 로버트 훅은 같은 아이디어가 자신의 것이라고 주장했지만 뉴턴은 그 주장을 끝까지 받아들이지 않았습니다",
+    "하나의 중력 법칙으로 떨어지는 물체와 달의 궤도를 설명할 수 있다는 생각이 이 책의 핵심 주장이었습니다",
+    "사과는 아마 실제로 떨어졌겠지만 발견의 순간이 아니라 평범한 일상의 한 장면이었을 가능성이 큽니다",
+  ])("뒷말이 필요한 자리에서 끊지 않는다: %s", (text) => {
+    const pages = pageTexts(text);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const p of pages.slice(0, -1)) {
+      expect(p).not.toMatch(/(?:의|라고|다고|한|는)$/);
+    }
+    for (const p of pages) expect(emWidth(p)).toBeLessThanOrEqual(captionLineEm(1920, 1080, 0) * 2);
+  });
+  it("em 폭: 한글, 공백, 라틴, 문장부호", () => {
+    expect(emWidth("가 a.")).toBeCloseTo(0.9 + 0.28 + 0.55 + 0.35);
+  });
+  it("dikeyde satır daha dar, yatayda %80", () => {
+    expect(captionLineEm(1080, 1920, 150)).toBeLessThan(captionLineEm(1920, 1080, 150));
+  });
+  it("sığmayan tek sözcük kendi sayfasına düşer", () => {
+    const long = "가".repeat(70);
+    const ws = [w("짧은", 0, 300), w(long, 300, 900), w("끝.", 900, 1200)];
+    const pages = captionPages(ws);
+    expect(pages.map((p) => p.tokens.map((t) => t.text).join(""))).toEqual(["짧은", long, " 끝."].map((x, i) => (i === 2 ? "끝." : x)));
+  });
+  it("captionFit: sığar, az taşar (küçülür), çok taşar (iki satır)", () => {
+    expect(captionFit("가나다", 20)).toEqual({ scale: 1, oneLine: true });
+    const text = "가".repeat(23); // 20.7 em
+    const fit = captionFit(text, 20);
+    expect(fit.oneLine).toBe(true);
+    expect(fit.scale).toBeCloseTo(20 / emWidth(text));
+    expect(captionFit("가".repeat(30), 20)).toEqual({ scale: 1, oneLine: false });
   });
 });
