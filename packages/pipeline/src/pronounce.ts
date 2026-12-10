@@ -195,6 +195,13 @@ function sayKoreanCounter(token: string): string | undefined {
  */
 const KO_BOUNDARY: readonly { word: string; next: RegExp }[] = [{ word: "독일", next: /^수/u }];
 
+/**
+ * 한국어 절 끝 휴지: "삼각형을 풀자 오차가 크게 줄었다"를 TTS가 쉬지 않고 "풀자오차가"로 이어 읽는다.
+ * 동사 어간에 붙은 연결어미 "-자"("풀자", "하자", "보자") 뒤에 쉼표를 넣어 짧게 쉬게 한다. 명사로 끝나는 "-자"
+ * ("과학자", "학자", "오자", "주자")는 어간 목록에 없어서 건드리지 않는다. 자막(원문)은 그대로다.
+ */
+const KO_CLAUSE_PAUSE = /^(?:풀|하|되|보|나오|가|받|내|알|찾|만들|돌|얻|들어가|나타나|드러나|밝혀지|이르|깨닫)자$/u;
+
 /** Okunuş planının bir parçası: özgün kelimeler ve TTS'e giden karşılıkları (değişmeyen kelimede ikisi aynı). */
 export interface SayGroup {
   written: string[];
@@ -243,7 +250,11 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
         i++;
         continue;
       }
-      const boundary = lang === "ko" && KO_BOUNDARY.some((b) => parts[i]!.core === b.word && parts[i]!.tail === "" && b.next.test(tokens[i + 1] ?? ""));
+      const boundary =
+        lang === "ko" &&
+        parts[i]!.tail === "" &&
+        (KO_BOUNDARY.some((b) => parts[i]!.core === b.word && b.next.test(tokens[i + 1] ?? "")) ||
+          (KO_CLAUSE_PAUSE.test(parts[i]!.core) && tokens[i + 1] !== undefined));
       if (boundary) {
         groups.push({ written: [tokens[i]!], spoken: [`${parts[i]!.lead}${parts[i]!.core},`] });
         i++;

@@ -89,4 +89,12 @@ describe("Korean lexicon", () => {
     expect(sayPlan("독일 사람과 독일은 독일", ko, "ko").spoken).toBe("독일 사람과 독일은 독일");
     expect(sayPlan("독일 수학자", ko, "en").spoken).toBe("독일 수학자");
   });
+
+  it("한국어: 절 끝 연결어미 '-자' 뒤에 쉼표(휴지)를 넣고, 명사 '-자'와 문장 끝은 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("사이의 거리로 삼각형을 풀자 오차가 크게 줄었다.", ko, "ko").spoken).toBe("사이의 거리로 삼각형을 풀자, 오차가 크게 줄었다.");
+    expect(sayPlan("그가 하자 모두 놀랐다", ko, "ko").spoken).toBe("그가 하자, 모두 놀랐다");
+    expect(sayPlan("과학자 오자 주자 풀자. 풀자", ko, "ko").spoken).toBe("과학자 오자 주자 풀자. 풀자");
+    expect(sayPlan("삼각형을 풀자 오차가", ko, "en").spoken).toBe("삼각형을 풀자 오차가");
+  });
 });
