@@ -45,7 +45,7 @@ export function Thumbnail({ timeline, shotId, side, title }: ThumbnailProps) {
           ...(bottom ? { left: 56, right: 56 } : { [side]: 56, maxWidth: THUMB.width * 0.56 }),
           bottom: bottom ? 48 : 72,
           textAlign: align,
-          fontFamily: timeline.typography ? fontFamily(TYPOGRAPHY_PAIRS[timeline.typography.pair].heading) : "Inter, 'Noto Sans', 'Segoe UI', sans-serif",
+          fontFamily: timeline.typography ? fontFamily(TYPOGRAPHY_PAIRS[timeline.typography.pair].heading) : "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif",
           fontSize: size,
           fontWeight: timeline.typography ? TYPOGRAPHY_PAIRS[timeline.typography.pair].heading.weight : 900,
           lineHeight: 1.02,

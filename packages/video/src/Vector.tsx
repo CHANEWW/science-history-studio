@@ -2559,7 +2559,7 @@ function Layer({
  * Hepsi aynı yazı tipi, aynı plaka; kartın solunda paletin vurgu rengiyle çizgi.
  */
 const TEXT_SIZE: Record<VectorText["style"], number> = { title: 64, number: 72, subtitle: 44, quote: 44, label: 40 };
-const FONT = "Inter, 'Noto Sans', 'Segoe UI', sans-serif";
+const FONT = "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif";
 export const CARD = {
   x: 72,
   verticalX: 300,
@@ -2907,7 +2907,7 @@ function MapOverlay({ meta, p, prefix }: { meta: VectorAsset["meta"]; p: number;
               transform: `translate(-50%, calc(-50% + ${(1 - k) * 12}px))`,
               opacity: k,
               whiteSpace: "nowrap",
-              fontFamily: "Inter, 'Noto Sans', 'Segoe UI', sans-serif",
+              fontFamily: "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif",
               ...style,
             }}
           >

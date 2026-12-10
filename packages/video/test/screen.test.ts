@@ -163,7 +163,7 @@ describe("ekranın içeriği", () => {
     expect(lettersOf(screenSvg(parse({ kind: "code", lines: six }), 300, 120, o))).toEqual(["a", "b", "c", "d", "e", "f"]);
     // Sarılınca sığmayan başlık okunur boya varamıyorsa kesilmez, tek satıra küçülür.
     const sign = screenSvg(parse({ title: "Amjad Masad özür diledi", lines: ["x"] }), 200, 80, o);
-    expect(sign).toContain('font-weight="800" text-anchor="middle" font-family="Inter, \'Noto Sans\', \'Segoe UI\', sans-serif">Amjad Masad özür diledi<');
+    expect(sign).toContain('font-weight="800" text-anchor="middle" font-family="Inter, \'Noto Sans\', \'Segoe UI\', \'Apple SD Gothic Neo\', \'Noto Sans KR\', \'Noto Sans CJK KR\', \'Malgun Gothic\', sans-serif">Amjad Masad özür diledi<');
   });
 
   it("en çok SCREEN_LINES satır; yazı kaçışlanır; köşeler ekranın yuvarlamasıyla", () => {

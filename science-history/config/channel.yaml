@@ -1,0 +1,16 @@
+# 채널 기본값 (Science History Studio)
+language: ko
+format: { width: 1920, height: 1080, fps: 30, aspect: "16:9" }
+duration_sec: { min: 90, max: 120 }
+scenes: { min: 10, max: 14 }
+narration:   # 사용자가 직접 듣고 선택(2026-12-09): 잔잔=Edge 현수(남), 발랄=Qwen Aiden(남)
+  mood: calm   # calm | lively
+  calm:   { primary: edge, voice: ko-KR-HyunsuMultilingualNeural, fallback: qwen }
+  lively: { primary: qwen, speaker: Aiden, fallback: edge }
+subtitles: { max_chars_per_line: 20, max_lines: 2, burn_in: true, export_srt: true }
+visual_mix_start:          # 첫 제작 출발점(주제마다 조정)
+  archive_original: 0.30
+  ai_recreation: 0.30
+  moving_image_video: 0.20
+  science_animation: 0.20
+approval: { upload: manual }   # 업로드는 사람이 검수 후 직접

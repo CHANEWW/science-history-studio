@@ -52,7 +52,7 @@ export interface Bounds {
   bottom: number;
 }
 
-const FONT = "Inter, 'Noto Sans', 'Segoe UI', sans-serif";
+const FONT = "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
 

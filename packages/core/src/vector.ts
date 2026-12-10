@@ -405,6 +405,14 @@ export const MathSpec = z.object({
       yLabel: z.string().max(30).optional(),
     })
     .optional(),
+  scene: z
+    .object({
+      kind: z.enum(["orbit", "cannon", "inverse_square"]).describe("orbit: a planet on an ellipse with the Sun at a focus and two equal-time sectors (Kepler's laws); cannon: Newton's cannon, balls fired faster and faster until one circles the Earth; inverse_square: the same light or force spread over 1, 4 and 9 squares at 1, 2 and 3 times the distance"),
+      eccentricity: z.number().min(0).max(0.85).optional().describe("orbit only: 0 circle … 0.85 very long ellipse (default 0.6)"),
+      label: z.string().max(30).optional().describe("One short caption in the episode language"),
+    })
+    .optional()
+    .describe("A physics animation drawn by code from real equations (no data to invent); it may share the board with one formula step"),
 });
 export type MathSpec = z.infer<typeof MathSpec>;
 

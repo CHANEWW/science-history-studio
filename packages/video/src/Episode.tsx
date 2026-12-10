@@ -147,7 +147,7 @@ function Captions({ captions, typography }: { captions: Timeline["captions"]; ty
         style={{
           maxWidth: tall ? width - 2 * (VERTICAL_SAFE.right + 10) : "80%",
           textAlign: "center",
-          fontFamily: typography ? fontFamily(TYPOGRAPHY_PAIRS[typography.pair].body) : "Inter, 'Noto Sans', 'Segoe UI', sans-serif",
+          fontFamily: typography ? fontFamily(TYPOGRAPHY_PAIRS[typography.pair].body) : "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif",
           fontSize: 54,
           fontWeight: typography ? TYPOGRAPHY_PAIRS[typography.pair].body.weight : 800,
           lineHeight: 1.25,

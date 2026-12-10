@@ -14,6 +14,7 @@ const response = (data: unknown) => Response.json(data);
 function endpoints(url: string) {
   if (url.includes("api.artic.edu")) return response({ data: [{ id: 7, title: "Cat", image_id: "aabb-1234", is_public_domain: true, artist_display: "Artist", date_display: "1900" }] });
   if (url.includes("clevelandart.org")) return response({ data: [{ id: 8, accession_number: "1917.998", title: "Cat coffin", share_license_status: "CC0", images: { web: { url: "https://openaccess-cdn.clevelandart.org/a.jpg" } }, creators: [{ description: "Maker" }] }] });
+  if (url.includes("commons.wikimedia.org")) return response({ query: { pages: [] } });
   return response({ collection: { items: [{ data: [{ nasa_id: "apollo-photo", title: "Apollo 11", center: "NASA", date_created: "1969" }], links: [{ render: "image", href: "https://images-assets.nasa.gov/image/apollo/photo.jpg" }] }] } });
 }
 const source: ArchiveCandidate = { id: `nasa-${"a".repeat(24)}`, provider: "nasa", title: "Apollo 11", creator: "NASA", date: "1969", sourceId: "apollo-photo", sourceUrl: "https://images.nasa.gov/details/apollo-photo", imageUrl: "https://images-assets.nasa.gov/image/apollo/photo.jpg" };
@@ -29,7 +30,7 @@ describe("official archive discovery and ingestion", () => {
     expect(first.errors).toEqual([]);
     expect(first.items[1]!.sourceUrl).toBe("https://www.clevelandart.org/art/1917.998");
     expect(await searchArchives("CAT", { store, fetch: fetcher })).toEqual(first);
-    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(fetcher).toHaveBeenCalledTimes(4);
     expect([...store.map.keys()].filter((k) => k.includes("/items/"))).toHaveLength(3);
   });
   it("keeps a failed provider explicit and retries instead of caching an empty success", async () => {
@@ -39,7 +40,7 @@ describe("official archive discovery and ingestion", () => {
     expect(result.errors).toEqual([{ provider: "cleveland", message: "HTTP 503" }]);
     expect(result.items).toHaveLength(2);
     await searchArchives("cat", { store, fetch: fetcher });
-    expect(fetcher).toHaveBeenCalledTimes(6);
+    expect(fetcher).toHaveBeenCalledTimes(8);
   });
   it("downloads a discovered image once, retaining its content identity and source", async () => {
     const store = new MemStore();
@@ -76,7 +77,7 @@ describe("official archive discovery and ingestion", () => {
   it("reports malformed provider data and missing bodies instead of caching a successful search", async () => {
     for (const fetcher of [async () => Response.json({}), async () => new Response(null), async () => { throw "offline"; }]) {
       const store = new MemStore(), result = await searchArchives("test", { store, fetch: fetcher as typeof fetch });
-      expect(result.items).toEqual([]); expect(result.errors).toHaveLength(3);
+      expect(result.items).toEqual([]); expect(result.errors).toHaveLength(4);
       expect([...store.map.keys()]).toEqual([]);
     }
   });
@@ -85,6 +86,7 @@ describe("official archive discovery and ingestion", () => {
       { data: [{ id: 1 }, { id: 2, is_public_domain: true, image_id: "invalid!" }, { id: 3, is_public_domain: true, image_id: "abc" }] },
       { data: [{ id: 1 }, { id: 2, share_license_status: "CC-BY", images: { web: { url: source.imageUrl } } }, { id: 3, share_license_status: "CC0", images: { web: { url: "https://example.com/x" } } }] },
       { collection: { items: [{}, { data: [{ nasa_id: "missing-image" }] }, { data: [{ nasa_id: "bad-url", title: "A" }], links: [{ render: "thumbnail", href: source.imageUrl }, { render: "image", href: "invalid-url" }] }] } },
+      { query: { pages: [{ pageid: 1 }, { pageid: 2, imageinfo: [{ thumburl: "https://example.com/x.jpg", mime: "image/jpeg", descriptionurl: "https://commons.wikimedia.org/wiki/File:X.jpg", extmetadata: { LicenseShortName: { value: "Public domain" } } }] }] } },
     ];
     let index = 0;
     const result = await searchArchives("test", { store: new MemStore(), fetch: (async () => Response.json(payloads[index++])) as typeof fetch });
@@ -105,8 +107,8 @@ describe("official archive discovery and ingestion", () => {
     const cancel = vi.fn(async () => { throw new Error("already closed"); });
     const fetcher = async () => new Response(new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(4 * 1024 * 1024 + 1)); }, cancel }));
     const result = await searchArchives("test", { store: new MemStore(), fetch: fetcher as typeof fetch });
-    expect(result.errors.map((e) => e.message)).toEqual(Array(3).fill("Archive response exceeds size limit."));
-    expect(cancel).toHaveBeenCalledTimes(3);
+    expect(result.errors.map((e) => e.message)).toEqual(Array(4).fill("Archive response exceeds size limit."));
+    expect(cancel).toHaveBeenCalledTimes(4);
   });
   it("blocks credentials, non-HTTPS and ports and repairs a missing cached image", async () => {
     for (const imageUrl of ["http://images-assets.nasa.gov/a.jpg", "https://user@images-assets.nasa.gov/a.jpg", "https://:password@images-assets.nasa.gov/a.jpg", "https://images-assets.nasa.gov:444/a.jpg"]) {

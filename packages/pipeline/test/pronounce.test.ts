@@ -57,3 +57,11 @@ describe("seslendirmede yabancı terimlerin okunuşu", () => {
     expect(short.at(-1)!.endMs).toBe(900);
   });
 });
+
+describe("Korean lexicon", () => {
+  it("replaces Latin terms and keeps Hangul particles", () => {
+    const ko = LEXICON.ko!;
+    const plan = sayPlan("NASA가 GPS를 쓰고, 속도는 7 km/s입니다. Newton의 Principia.", ko, "ko");
+    expect(plan.spoken).toBe("나사가 지피에스를 쓰고, 속도는 7 km/s입니다. 뉴턴의 프린키피아.");
+  });
+});

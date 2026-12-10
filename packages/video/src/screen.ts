@@ -318,7 +318,7 @@ export function screenBox(svg: string, screen: ScreenRect, w: number, h: number)
 export const SCREEN_LINES = 6;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const SANS = "Inter, 'Noto Sans', 'Segoe UI', sans-serif";
+const SANS = "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif";
 const MONO = "'JetBrains Mono', Consolas, 'Courier New', monospace";
 
 /** Rengin parlaklığı (0–1); okunamayan renk açık sayılır. */

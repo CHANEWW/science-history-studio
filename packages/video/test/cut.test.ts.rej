@@ -1,0 +1,19 @@
+@@ -60,3 +60,18 @@
+     expect(cutLook(cut("slide"), 1, 0.1, w, h)).toEqual({ style: {}, sigmaX: 0 });
+   });
+ });
++
++import { captionPages } from "../src/cut.ts";
++describe("captionPages (cümle bazlı)", () => {
++  const w = (text: string, startMs: number, endMs: number) => ({ text, startMs, endMs });
++  it("cümleleri ayırır, çakışmaz", () => {
++    const pages = captionPages([w("갈릴레이는", 0, 500), w("망원경을", 500, 1000), w("만들었어요.", 1000, 1600), w("목성을", 1700, 2200), w("봤죠?", 2200, 2600)]);
++    expect(pages).toHaveLength(2);
++    expect(pages[0]!.tokens.map((t) => t.text).join("")).toBe("갈릴레이는 망원경을 만들었어요.");
++    expect(pages[0]!.startMs + pages[0]!.durationMs).toBeLessThanOrEqual(pages[1]!.startMs);
++  });
++  it("긴 문장은 나뉜다", () => {
++    const ws = Array.from({ length: 20 }, (_, i) => w("단어단어단어" + (i === 19 ? "." : ""), i * 300, i * 300 + 300));
++    expect(captionPages(ws).length).toBeGreaterThan(1);
++  });
++});

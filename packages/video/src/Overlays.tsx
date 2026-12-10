@@ -47,7 +47,7 @@ function Overlay({ overlay, typography }: { overlay: TimelineOverlay; typography
             borderRadius: 14,
             background: look.plate,
             color: look.ink,
-            fontFamily: face ? fontFamily(face) : "Inter, 'Noto Sans', 'Segoe UI', sans-serif",
+            fontFamily: face ? fontFamily(face) : "Inter, 'Noto Sans', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif",
             fontSize: look.size,
             fontWeight: face?.weight ?? look.weight,
             lineHeight: 1.15,

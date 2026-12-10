@@ -117,6 +117,37 @@ export const LEXICON: Record<string, Record<string, string>> = {
     "≈": "yaklaşık",
     "~": "yaklaşık",
   },
+  // Korean (science-history channel): Latin names, abbreviations and units the TTS may spell out or mispronounce.
+  ko: {
+    NASA: "나사",
+    GPS: "지피에스",
+    DNA: "디엔에이",
+    RNA: "알엔에이",
+    CERN: "세른",
+    LIGO: "라이고",
+    UFO: "유에프오",
+    AI: "에이아이",
+    TV: "티브이",
+    "km/s": "킬로미터 퍼 세컨드",
+    "m/s": "미터 퍼 세컨드",
+    km: "킬로미터",
+    cm: "센티미터",
+    mm: "밀리미터",
+    kg: "킬로그램",
+    AU: "천문단위",
+    Principia: "프린키피아",
+    Newton: "뉴턴",
+    Kepler: "케플러",
+    Galileo: "갈릴레오",
+    Copernicus: "코페르니쿠스",
+    Brahe: "브라헤",
+    Tycho: "티코",
+    Einstein: "아인슈타인",
+    Faraday: "패러데이",
+    Maxwell: "맥스웰",
+    Darwin: "다윈",
+    Curie: "퀴리",
+  },
 };
 
 /** Bir terimin metindeki parçası: önündeki işaretler, kendisi ve ardındaki ek/noktalama ("C++'ın," → "", "C++", "'ın,"). */
@@ -124,6 +155,9 @@ function split(token: string): { lead: string; core: string; tail: string } {
   const lead = /^["'“‘«(\[]*/.exec(token)![0];
   const rest = token.slice(lead.length);
   // Kesme işaretinden sonrası Türkçe ektir; sondaki noktalama da kuyruktur. Simgeyle biten terim ("C++", "C#") korunur.
+  // Korean: a Latin/number term followed directly by a Hangul particle ("GPS가", "NASA의") keeps the particle as its tail.
+  const hangul = /^([A-Za-z0-9][A-Za-z0-9.+#\-]*)(\p{Script=Hangul}.*)$/u.exec(rest);
+  if (hangul) return { lead, core: hangul[1]!, tail: hangul[2]! };
   const apostrophe = rest.search(/['’]\p{L}/u);
   const body = apostrophe > 0 ? rest.slice(0, apostrophe) : rest;
   const core = body.replace(/[.,;:!?…"'”’»)\]]+$/u, "");

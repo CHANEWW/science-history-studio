@@ -7,7 +7,7 @@ import { VOICES } from "../lib/voices";
 import { uploadFile } from "./footage-form";
 import { useI18n } from "./locale-provider";
 
-const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id"];
+const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id", "ko"];
 /** Filmde kullanılabilen görseller (@ys/pipeline MOTION_IMAGE_EXTS). */
 export const MOTION_ACCEPT = ".jpg,.jpeg,.png,.webp";
 /** Marka renkleri: virgül ya da boşlukla ayrılmış #RRGGBB'ler (en çok 6). */

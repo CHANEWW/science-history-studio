@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ComfyUiAdapter, type ComfyWorkflowSpec } from "./providers/comfyui.ts";
 import { WhisperCppSttAdapter } from "./providers/whisper.ts";
+import { LocalTtsAdapter } from "./providers/local-tts.ts";
 import { ElevenLabsMusicAdapter, ElevenLabsSfxAdapter, ElevenLabsSttAdapter, ElevenLabsTtsAdapter } from "./providers/elevenlabs.ts";
 import { FalAdapter } from "./providers/fal.ts";
 import { FAL_MODELS } from "./providers/fal-models.ts";
@@ -38,6 +39,8 @@ const VEO_SHUT_DOWN = new Set([
   "veo-3.1-lite-generate-preview",
 ]);
 
+/** 로컬 TTS 명령줄 스크립트(저장소 루트의 science-history/). */
+export const LOCAL_TTS_SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../science-history/scripts/tts_cli.py");
 export const DEFAULT_COMFY_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../comfy-workflows");
 
 export interface RegistryReport {
@@ -186,6 +189,8 @@ export function createProvidersFromEnv(
   // --- Yerel konuşmadan metin (whisper.cpp): ücretsiz, yönlendirici kuruluysa Scribe'dan önce seçer ---
   if (env.YS_WHISPER && env.YS_WHISPER_MODEL) providers.push(new WhisperCppSttAdapter(env.YS_WHISPER, env.YS_WHISPER_MODEL));
   else skipped.push(msg("gw.skip.whisper"));
+  // --- 로컬 한국어 TTS (Science History Studio): 무료, YS_LOCAL_TTS = Python 실행 파일 ---
+  if (env.YS_LOCAL_TTS) providers.push(new LocalTtsAdapter(env.YS_LOCAL_TTS, LOCAL_TTS_SCRIPT));
 
   return { providers, skipped };
 }

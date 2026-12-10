@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "./locale-provider";
 
-const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id"];
+const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id", "ko"];
 
 /**
  * YouTube'dan Short (22 Kas): adres, rapor dili, aday sayısı, Short süresi, konuşma tanıma ve Short'ların sesleri; hak

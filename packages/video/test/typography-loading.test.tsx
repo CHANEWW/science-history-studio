@@ -21,10 +21,10 @@ describe("font readiness", () => {
     const timeline = Timeline.parse({ episodeId: "e", lang: "tr", durationInFrames: 300, visuals: [], audio: [], typography: { pair: "poster" }, captions: [{ text: "Caption", startMs: 0, endMs: 1000 }] });
     render(<Episode timeline={timeline} />); await waitFor(() => expect(media.resume).toHaveBeenCalled());
     const caption = screen.getByText("Caption").parentElement!;
-    expect(caption.style.fontFamily).toBe(fontFamily(TYPOGRAPHY_PAIRS.poster.body).replaceAll("'", "")); expect(caption.style.fontWeight).toBe("600");
+    expect(caption.style.fontFamily.replaceAll('"', "")).toBe(fontFamily(TYPOGRAPHY_PAIRS.poster.body).replaceAll("'", "")); expect(caption.style.fontWeight).toBe("600");
     const view = render(<Thumbnail timeline={timeline} shotId="missing" side="left" title="Heading" />);
     const heading = view.container.querySelector<HTMLElement>("[data-title]")!;
-    expect(heading.style.fontFamily).toBe(fontFamily(TYPOGRAPHY_PAIRS.poster.heading).replaceAll("'", "")); expect(heading.style.fontWeight).toBe("700");
+    expect(heading.style.fontFamily.replaceAll('"', "")).toBe(fontFamily(TYPOGRAPHY_PAIRS.poster.heading).replaceAll("'", "")); expect(heading.style.fontWeight).toBe("700");
   });
   it("loads local extended/ordinary Latin faces and resumes only when all are ready", async () => {
     let release!: () => void;

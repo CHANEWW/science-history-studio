@@ -6,7 +6,7 @@ import { useState } from "react";
 import { VOICES } from "../lib/voices";
 import { useI18n } from "./locale-provider";
 
-const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id"];
+const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id", "ko"];
 /** Sunucunun kabul ettiği uzantılar (api/footage, @ys/pipeline FOOTAGE_TYPES). */
 export const FOOTAGE_ACCEPT = ".mp4,.mov,.webm,.mkv,.m4v,.jpg,.jpeg,.png,.webp";
 

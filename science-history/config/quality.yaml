@@ -1,0 +1,5 @@
+audio: { target_lufs: -14.0, tolerance: 2.0, max_true_peak_dbtp: -1.0 }
+subtitle: { min_display_sec: 0.8, max_display_sec: 7.0 }
+frames: { sample_every_sec: 5 }     # 5~10초 간격 프레임 추출 시각 검수
+sources: { min_independent: 3, allow_fewer_if_unavailable: true }  # 억지로 채우지 않음
+retry: { regenerate_failed_scene_only: true, max_attempts: 3 }

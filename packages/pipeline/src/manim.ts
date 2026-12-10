@@ -75,7 +75,7 @@ const num = (n: number) => String(+n.toFixed(4));
 
 /** Çekim süresine göre canlandırma süreleri: önce animasyonlar, kalan süre adımlar arasında eşit bekleme. */
 export function boardTiming(spec: MathSpec, sec: number): { runs: number[]; wait: number } {
-  const runs = [...spec.steps.map((_, i) => (i === 0 ? 1.2 : 1)), ...(spec.graph ? [0.8, 1.5] : [])];
+  const runs = [...spec.steps.map((_, i) => (i === 0 ? 1.2 : 1)), ...(spec.graph ? [0.8, 1.5] : []), ...(spec.scene ? [1, 1, 3] : [])];
   const available = Math.max(1, sec - 0.3);
   const base = runs.reduce((a, b) => a + b, 0);
   const k = Math.min(1, available / base);
@@ -87,9 +87,10 @@ export function boardScript(spec: MathSpec, sec: number, accent: string): string
   const { runs, wait } = boardTiming(spec, sec);
   let r = 0;
   const run = () => num(runs[r++]!);
-  const both = spec.steps.length > 0 && spec.graph !== undefined;
+  const both = spec.steps.length > 0 && (spec.graph !== undefined || spec.scene !== undefined);
   const out = [
     "from manim import *",
+    ...(spec.scene ? ["import math", "import numpy as np", "", ...PHYSICS_PY.split("\n")] : []),
     "",
     'INK = "#f4f1ea"',
     `ACCENT = ${py(accent)}`,
@@ -143,7 +144,126 @@ export function boardScript(spec: MathSpec, sec: number, accent: string): string
     }
     line(`self.wait(${num(wait * 2)})`);
   }
+  if (spec.scene) sceneLines(spec, both, run, wait).forEach(line);
   return `${out.join("\n")}\n`;
+}
+
+/**
+ * Fizik animasyonları için saf Python (yalnız `math`): Kepler denklemi ve Newton topu. Modelin yazdığı kod yok; yalnız
+ * sayısal parametreler (dışmerkezlik, başlık) gelir. Testte doğrudan çalıştırılır.
+ */
+export const PHYSICS_PY = [
+  "def kepler_E(M, e):",
+  "    E = M if e < 0.8 else math.pi",
+  "    for _ in range(60):",
+  "        d = (E - e * math.sin(E) - M) / (1 - e * math.cos(E))",
+  "        E -= d",
+  "        if abs(d) < 1e-12:",
+  "            break",
+  "    return E",
+  "",
+  "",
+  "def orbit_pos(M, a, e):",
+  '    """Konum (odağa göre): günberi sağda, M ortalama anomali, saat yönünün tersine."""',
+  "    E = kepler_E(M, e)",
+  "    return (a * (math.cos(E) - e), a * math.sqrt(1 - e * e) * math.sin(E))",
+  "",
+  "",
+  "def cannon_path(v, t_max=7.0, dt=0.002, ground=0.9):",
+  '    """GM=1, r0=1: dağ tepesinden (Newton çizimindeki gibi) yatay atış; yer çekimi 1/r^2 (kick-drift-kick). Zemin yarıçapı `ground`: inince son nokta zemine oturur."""',
+  "    x, y, vx, vy = 0.0, 1.0, v, 0.0",
+  "    pts = [(x, y)]",
+  "    for _ in range(int(t_max / dt)):",
+  "        r3 = (x * x + y * y) ** 1.5",
+  "        vx -= x / r3 * dt / 2",
+  "        vy -= y / r3 * dt / 2",
+  "        nx, ny = x + vx * dt, y + vy * dt",
+  "        r3 = (nx * nx + ny * ny) ** 1.5",
+  "        vx -= nx / r3 * dt / 2",
+  "        vy -= ny / r3 * dt / 2",
+  "        if nx * nx + ny * ny < ground * ground:",
+  "            r0, r1 = math.hypot(x, y), math.hypot(nx, ny)",
+  "            f = (r0 - ground) / (r0 - r1) if r0 != r1 else 0.0",
+  "            pts.append((x + (nx - x) * f, y + (ny - y) * f))",
+  "            break",
+  "        x, y = nx, ny",
+  "        pts.append((x, y))",
+  "    return pts",
+].join("\n");
+
+/** Fizik sahnesi: formül (varsa) üstte, animasyon altta; süreler `boardTiming`'in son üç diliminden. */
+function sceneLines(spec: MathSpec, both: boolean, run: () => string, wait: number): string[] {
+  const sc = spec.scene!;
+  const out: string[] = [];
+  const cy = both ? "DOWN * 0.9" : "ORIGIN";
+  const k = both ? 0.8 : 1;
+  const w = num(wait);
+  const cap = sc.label ? [`cap = Text(${py(sc.label)}, font_size=28, color=INK).move_to(${both ? "DOWN * 3.5" : "DOWN * 3.6"})`] : [];
+  if (sc.kind === "orbit") {
+    const e = sc.eccentricity ?? 0.6;
+    out.push(
+      `a = ${num(both ? 2.4 : 3.4)}; e = ${num(e)}; b = a * math.sqrt(1 - e * e)`,
+      `center = np.array([-a * e / 2, 0, 0]) + ${cy}`,
+      "focus = center + RIGHT * (a * e)",
+      'ell = Ellipse(width=2 * a, height=2 * b, color=INK, stroke_width=3).move_to(center)',
+      'sun = Dot(focus, radius=0.22, color="#ffd84d")',
+      'planet = Dot(focus + RIGHT * (a * (1 - e)), radius=0.13, color=ACCENT)',
+      "def sector(m0, m1, col):",
+      "    pts = [focus + np.array([*orbit_pos(m0 + (m1 - m0) * i / 28, a, e), 0]) for i in range(29)]",
+      "    return Polygon(focus, *pts, color=col, fill_color=col, fill_opacity=0.4, stroke_width=1)",
+      'sec1 = sector(-0.45, 0.45, ACCENT)',
+      'sec2 = sector(math.pi - 0.45, math.pi + 0.45, "#7ee0a1")',
+      ...cap,
+      `self.play(Create(ell), FadeIn(sun), run_time=${run()})`,
+      `self.play(FadeIn(sec1), FadeIn(sec2), FadeIn(planet), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
+      "tr = ValueTracker(0)",
+      "planet.add_updater(lambda m: m.move_to(focus + np.array([*orbit_pos(tr.get_value(), a, e), 0])))",
+      `self.play(tr.animate.set_value(2 * math.pi), run_time=${run()}, rate_func=linear)`,
+      `self.wait(${w})`,
+    );
+  } else if (sc.kind === "cannon") {
+    const R = num(2 * k);
+    out.push(
+      `R = ${R}; c0 = ${cy}`,
+      'earth = Circle(radius=R * 0.9, color="#4aa3ff", fill_color="#1d4f91", fill_opacity=0.85, stroke_width=3).move_to(c0)',
+      'mount = Polygon(c0 + UP * R * 0.9 + LEFT * 0.4, c0 + UP * R, c0 + UP * R * 0.9 + RIGHT * 0.4, color="#8a7f6a", fill_color="#8a7f6a", fill_opacity=1, stroke_width=0)',
+      'gun = Dot(c0 + UP * R, radius=0.09, color=INK)',
+      'cols = ["#9aa4b2", "#c8d3e0", ACCENT, "#ff9f6b"]',
+      "paths = []",
+      "for v, col in zip([0.5, 0.8, 1.0, 1.1], cols):",
+      "    pts = [c0 + np.array([x * R, y * R, 0]) for x, y in cannon_path(v)[::6]]",
+      "    paths.append(VMobject(color=col, stroke_width=5).set_points_as_corners(pts))",
+      ...cap,
+      `self.play(FadeIn(earth), FadeIn(mount), FadeIn(gun), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
+      `self.play(Create(paths[0]), Create(paths[1]), run_time=${run()}, rate_func=linear)`,
+      `self.play(Create(paths[2]), Create(paths[3]), run_time=${run()}, rate_func=linear)`,
+      `self.wait(${w})`,
+    );
+  } else {
+    const u = num(0.9 * k);
+    out.push(
+      `u = ${u}; src = np.array([-6.0, 0, 0]) + ${cy}; step = ${num(2.2 * k)}`,
+      'source = Dot(src, radius=0.14, color="#ffd84d")',
+      "grids = VGroup()",
+      "rays = VGroup()",
+      "tags = VGroup()",
+      "for d in (1, 2, 3):",
+      "    cx = src[0] + d * step",
+      "    cells = VGroup(*[Square(side_length=u, color=ACCENT, fill_color=ACCENT, fill_opacity=0.55, stroke_color=INK, stroke_width=2).move_to([cx + (i - (d - 1) / 2) * u, src[1] + (j - (d - 1) / 2) * u, 0]) for i in range(d) for j in range(d)])",
+      "    grids.add(cells)",
+      '    tags.add(MathTex(["1", r"\frac{1}{4}", r"\frac{1}{9}"][d - 1], color=INK).scale(0.8).next_to(cells, UP, buff=0.3))',
+      '    tags.add(MathTex(["r", "2r", "3r"][d - 1], color=INK).scale(0.7).next_to(cells, DOWN, buff=0.3))',
+      "far = grids[2]",
+      "for corner in (far.get_corner(UL), far.get_corner(UR), far.get_corner(DL), far.get_corner(DR)):",
+      "    rays.add(Line(src, corner, color=INK, stroke_width=1.5, stroke_opacity=0.7))",
+      ...cap,
+      `self.play(FadeIn(source), Create(rays), ${sc.label ? "FadeIn(cap), " : ""}run_time=${run()})`,
+      `self.play(LaggedStart(*[FadeIn(g) for g in grids], lag_ratio=0.5), run_time=${run()})`,
+      `self.play(FadeIn(tags), run_time=${run()})`,
+      `self.wait(${w})`,
+    );
+  }
+  return out;
 }
 
 /** Ortam değişkenleri (testte elle verilir). */
@@ -191,7 +311,7 @@ async function findFile(dir: string, name: string): Promise<string | undefined> 
 
 /** Tahtayı render eder ve saydam WebM baytlarını döndürür; çalışma klasörü sonra silinir. */
 export async function renderBoard(spec: MathSpec, sec: number, accent: string, dir: string, run: BoardRun = spawnRun, env: Env = process.env): Promise<Uint8Array> {
-  if (!spec.steps.length && !spec.graph) throw new LocalizedError(msg("err.math.empty"));
+  if (!spec.steps.length && !spec.graph && !spec.scene) throw new LocalizedError(msg("err.math.empty"));
   const exe = manimPath(env);
   if (!existsSync(exe)) throw new LocalizedError(msg("err.math.unavailable", { path: exe }));
   await rm(dir, { recursive: true, force: true });

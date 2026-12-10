@@ -16,7 +16,7 @@ import { CustomStyleEditor } from "./custom-style-editor";
 import { StyleGallery, type SampleKeys } from "./style-gallery";
 import { CharacterBankPicker } from "./character-bank-picker";
 
-const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id"];
+const LANGS = ["tr", "en", "es", "pt-BR", "de", "fr", "ar", "hi", "ja", "id", "ko"];
 
 const MODES: MotionMode[] = ["animated", "mixed", "still", "vector"];
 

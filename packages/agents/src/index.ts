@@ -13,3 +13,5 @@ export * from "./footage.ts";
 export * from "./acp.ts";
 export * from "./youtube.ts";
 export * from "./motion-film.ts";
+export * from "./claim-check.ts";
+export * from "./archive-curator.ts";

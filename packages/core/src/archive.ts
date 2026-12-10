@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const ArchiveCandidate = z.object({
-  id: z.string().regex(/^(aic|cleveland|nasa)-[a-f0-9]{24}$/),
-  provider: z.enum(["aic", "cleveland", "nasa"]),
+  id: z.string().regex(/^(aic|cleveland|nasa|commons)-[a-f0-9]{24}$/),
+  provider: z.enum(["aic", "cleveland", "nasa", "commons"]),
   title: z.string().min(1).max(400), creator: z.string().max(400), date: z.string().max(120),
   sourceUrl: z.string().url(), imageUrl: z.string().url(),
   sourceId: z.string().min(1).max(200),

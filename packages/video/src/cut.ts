@@ -121,14 +121,73 @@ export function cutLook(cut: Cut, q: number, dq: number, w: number, h: number): 
   return { style: { maskImage: mask, WebkitMaskImage: mask }, sigmaX: 0 };
 }
 
-/** Altyazı sayfaları: kelimeler 1,4 sn içinde birleşir (TikTok tarzı). */
-export function captionPages(captions: Timeline["captions"]) {
-  const tokens: Caption[] = captions.map((w, i) => ({
-    text: i === 0 ? w.text : ` ${w.text}`,
-    startMs: w.startMs,
-    endMs: w.endMs,
-    timestampMs: w.startMs,
-    confidence: null,
-  }));
-  return createTikTokStyleCaptions({ captions: tokens, combineTokensWithinMilliseconds: 1400 }).pages;
+/** Altyazı sayfası: bir cümle (uzunsa en çok ~2 satırlık parçalar). Sayfalar asla çakışmaz. */
+export interface CaptionPage {
+  startMs: number;
+  durationMs: number;
+  tokens: { text: string; fromMs: number; toMs: number }[];
+}
+
+const SENTENCE_END = /[.?!…。？！]["'”’)\]]*$/;
+const CLAUSE_END = /[,;:、，]["'”’)\]]*$/;
+/** Bir sayfadaki en çok karakter (Korece 54px'te iki satıra sığar). */
+const PAGE_MAX_CHARS = 40;
+/** Bu kadar sessizlik cümleyi böler (ms). */
+const SENTENCE_GAP_MS = 900;
+/** Cümle bitince altyazı bu kadar daha kalır (sonraki sayfa başlamadıysa, ms). */
+const HOLD_MS = 0;
+
+/** Altyazı sayfaları: cümle cümle (Korece: bir cümle bitmeden sonraki başlamaz, çakışma yok). */
+export function captionPages(captions: Timeline["captions"]): CaptionPage[] {
+  const sentences: Timeline["captions"][number][][] = [];
+  let cur: Timeline["captions"][number][] = [];
+  captions.forEach((w, i) => {
+    cur.push(w);
+    const next = captions[i + 1];
+    if (SENTENCE_END.test(w.text) || !next || next.startMs - w.endMs >= SENTENCE_GAP_MS) {
+      sentences.push(cur);
+      cur = [];
+    }
+  });
+
+  const groups: Timeline["captions"][number][][] = [];
+  for (const sentence of sentences) {
+    const len = (ws: typeof sentence) => ws.map((w) => w.text).join(" ").length;
+    if (len(sentence) <= PAGE_MAX_CHARS) {
+      groups.push(sentence);
+      continue;
+    }
+    // Uzun cümle: eşit parçalara böl, kesimi virgülün yanına çek.
+    const parts = Math.ceil(len(sentence) / PAGE_MAX_CHARS);
+    const target = len(sentence) / parts;
+    let part: typeof sentence = [];
+    let chars = 0;
+    sentence.forEach((w, i) => {
+      part.push(w);
+      chars += w.text.length + 1;
+      const rest = sentence.length - i - 1;
+      const cut = rest > 0 && (chars >= target || (CLAUSE_END.test(w.text) && chars >= target * 0.6));
+      if (cut || rest === 0) {
+        groups.push(part);
+        part = [];
+        chars = 0;
+      }
+    });
+  }
+
+  return groups.map((ws, gi) => {
+    const startMs = ws[0]!.startMs;
+    const lastEnd = ws.at(-1)!.endMs;
+    const nextStart = groups[gi + 1]?.[0]?.startMs ?? Infinity;
+    const endMs = Math.max(lastEnd, Math.min(lastEnd + HOLD_MS, nextStart));
+    return {
+      startMs,
+      durationMs: Math.max(1, Math.min(endMs, nextStart) - startMs),
+      tokens: ws.map((w, i) => ({
+        text: i === 0 ? w.text : ` ${w.text}`,
+        fromMs: w.startMs,
+        toMs: ws[i + 1] ? ws[i + 1]!.startMs : Math.min(endMs, Math.max(w.endMs, w.startMs + 1)),
+      })),
+    };
+  });
 }

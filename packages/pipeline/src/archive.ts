@@ -7,7 +7,7 @@ type Deps = { store: AssetStore; fetch?: typeof fetch };
 const hash = (s: string | Uint8Array) => createHash("sha256").update(s).digest("hex");
 const itemKey = (id: string) => `library/archive/items/${id}.json`;
 const clean = (v: unknown, limit = 400) => typeof v === "string" ? v.replace(/<[^>]*>/g, "").replace(/[\r\n\t]+/g, " ").trim().slice(0, limit) : "";
-const IMAGE_HOSTS = { aic: ["www.artic.edu"], cleveland: ["openaccess-cdn.clevelandart.org"], nasa: ["images-assets.nasa.gov"] };
+const IMAGE_HOSTS = { aic: ["www.artic.edu"], cleveland: ["openaccess-cdn.clevelandart.org"], nasa: ["images-assets.nasa.gov"], commons: ["upload.wikimedia.org"] };
 function imageAllowed(url: string, provider: ArchiveCandidate["provider"]): boolean {
   try { const u = new URL(url); return u.protocol === "https:" && !u.username && !u.password && !u.port && IMAGE_HOSTS[provider].includes(u.hostname); } catch { return false; }
 }
@@ -55,6 +55,29 @@ async function searchNasa(query: string, fetchFn: typeof fetch): Promise<Archive
   });
 }
 
+/** Wikimedia Commons: only files whose license is Public Domain / CC0 (attribution-bound licenses are skipped). */
+const PD_LICENSE = /^(public domain|pd[- ]|cc0|cc[- ]?zero)/i;
+async function searchCommons(query: string, fetchFn: typeof fetch): Promise<ArchiveCandidate[]> {
+  const params = new URLSearchParams({
+    action: "query", format: "json", formatversion: "2", generator: "search", gsrnamespace: "6", gsrlimit: "10",
+    gsrsearch: `${query} filetype:bitmap`, prop: "imageinfo", iiprop: "url|mime|extmetadata", iiurlwidth: "1600",
+    iiextmetadatafilter: "LicenseShortName|Artist|ObjectName|DateTimeOriginal",
+  });
+  const data = await json<{ batchcomplete?: unknown; query?: { pages?: { pageid: number; title?: string; imageinfo?: { thumburl?: string; mime?: string; descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }[] }[] } }>(`https://commons.wikimedia.org/w/api.php?${params}`, fetchFn);
+  if (data.query === undefined && data.batchcomplete !== undefined) return []; // no hits
+  if (!data.query) throw new Error("Invalid Commons response.");
+  if (!Array.isArray(data.query.pages)) throw new Error("Invalid Commons response.");
+  return data.query.pages.flatMap((page) => {
+    const info = page.imageinfo?.[0]; const meta = info?.extmetadata ?? {};
+    if (!info?.thumburl || !info.descriptionurl || !["image/jpeg", "image/png"].includes(info.mime ?? "") || !Number.isSafeInteger(page.pageid)) return [];
+    if (!PD_LICENSE.test(clean(meta.LicenseShortName?.value, 80))) return [];
+    return candidate("commons", String(page.pageid), {
+      title: clean(meta.ObjectName?.value) || clean(page.title?.replace(/^File:/, "")) || "Commons file", creator: clean(meta.Artist?.value) || "Unknown (public domain)",
+      date: clean(meta.DateTimeOriginal?.value, 120), sourceUrl: info.descriptionurl, imageUrl: info.thumburl,
+    });
+  }).slice(0, 6);
+}
+
 /** Search only official collection APIs; successful searches are cached, provider failures remain visible and retryable. */
 export async function searchArchives(query: string, deps: Deps): Promise<ArchiveSearch> {
   const q = query.trim().replace(/\s+/g, " ");
@@ -62,7 +85,7 @@ export async function searchArchives(query: string, deps: Deps): Promise<Archive
   const key = `library/archive/search/v1-${hash(q.toLowerCase()).slice(0, 24)}.json`;
   const cached = await getJson<ArchiveSearch>(deps.store, key);
   if (cached && Date.now() - Date.parse(cached.at) < 24 * 60 * 60 * 1000) return cached;
-  const providers = [["aic", searchAic], ["cleveland", searchCleveland], ["nasa", searchNasa]] as const;
+  const providers = [["aic", searchAic], ["cleveland", searchCleveland], ["nasa", searchNasa], ["commons", searchCommons]] as const;
   const found = await Promise.allSettled(providers.map(([, search]) => search(q, deps.fetch ?? fetch)));
   const result: ArchiveSearch = { query: q, items: [], errors: [], at: new Date().toISOString() };
   for (let i = 0; i < found.length; i++) {
@@ -77,7 +100,7 @@ export async function searchArchives(query: string, deps: Deps): Promise<Archive
 
 /** Download a previously discovered item, never a URL supplied by the browser. */
 export async function importArchiveImage(id: string, deps: Deps): Promise<ArchiveImage> {
-  if (!/^(aic|cleveland|nasa)-[a-f0-9]{24}$/.test(id)) throw new Error("Invalid archive item.");
+  if (!/^(aic|cleveland|nasa|commons)-[a-f0-9]{24}$/.test(id)) throw new Error("Invalid archive item.");
   const source = ArchiveCandidate.parse(await getJson(deps.store, itemKey(id)));
   if (!imageAllowed(source.imageUrl, source.provider)) throw new Error("Unsupported archive image host.");
   const cached = await getJson<ArchiveImage>(deps.store, `library/archive/imports/${id}.json`);

@@ -137,8 +137,8 @@ export function screenwriter(brief: EpisodeBrief, story: StoryOut, deps?: AgentD
       system: `You write voice-over narration for animated YouTube videos.
 Rules:
 - Narration language: ${brief.lang}. Write for the ear: one idea per sentence, varied sentence length, concrete nouns and verbs, show don't tell.
-- Total narration ≈ ${targetWords} words (${wpm} wpm for this voice/language). This is a hard length budget: stay within ±10%. Scenes 20–60 seconds each.
-- Open with the story's hook moment, not a greeting. End every scene with a forward pull (a question, a consequence, a "but") that the next scene answers. Use callbacks to earlier details.
+- Total narration ≈ ${targetWords} words (${wpm} wpm for this voice/language). This is a hard length budget: stay within ±10%. ${brief.targetSec <= 150 ? "Short film: write 10–14 scenes of roughly 7–12 seconds each (one image-worthy idea per scene, never fewer than 10)." : "Scenes 20–60 seconds each."}
+- Open with the story's hook moment, not a greeting. End every scene with a forward pull that the next scene answers, preferably a consequence or a "but"; use a question for at most one scene in four, never two in a row. Use callbacks to earlier details. The final scene is a reflective close: one sentence recalling the core idea, then one open question that ties it to the viewer's own life (e.g. "So what does your night sky look like today?"); no thank-you or goodbye lines.
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
 - Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
@@ -167,7 +167,7 @@ export function scriptDoctor(brief: EpisodeBrief, story: StoryOut, draft: Script
 Check and fix:
 - Hook: do the first two sentences drop the viewer into a concrete moment and pose a question? If not, rewrite them.
 - Clarity: could a curious 15-year-old follow every step? Define jargon in passing with an image, not a lecture.
-- Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull.
+- Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull (mostly consequences or "but", questions in at most one scene in four). Keep the scene count and the reflective closing question of the final scene (no thank-you lines).
 - Accuracy: remove or soften any claim that is not well established. Never add new facts you are unsure of.
 - Speakability in ${brief.lang}: short sentences, no tongue-twisters. ${NUMBERS_AND_NAMES}
 - Length: keep total narration ≈ ${targetWords} words (±10%).

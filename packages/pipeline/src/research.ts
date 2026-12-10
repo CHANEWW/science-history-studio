@@ -111,7 +111,7 @@ export async function researchCredits(store: AssetStore, state: EpisodeState): P
   const view = await readResearchExport(store, state);
   const used = new Set(view.claims.filter((c) => c.status === "supported").flatMap((c) => c.links.filter((l) => l.relation === "supports").map((l) => l.sourceId)));
   const lines = view.sources.filter((s) => used.has(s.id)).map((s) => `${s.title}${s.publisher ? ` — ${s.publisher}` : ""}${s.date ? ` (${s.date})` : ""} — ${s.url}`);
-  return lines.length ? [state.input.lang.startsWith("tr") ? "Anlatım kaynakları:" : "Narration sources:", ...lines] : [];
+  return lines.length ? [state.input.lang.startsWith("tr") ? "Anlatım kaynakları:" : state.input.lang.startsWith("ko") ? "해설 출처:" : "Narration sources:", ...lines] : [];
 }
 
 export async function readResearchExport(store: AssetStore, state: EpisodeState) {
