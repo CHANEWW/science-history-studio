@@ -135,7 +135,7 @@ export const CAPTION_FONT = 54;
 const EM = { hangul: 0.9, space: 0.28, latin: 0.55, punct: 0.35 };
 /** Bir satırın güvenli doluluğu (kenar payı bırakılır). */
 const LINE_FILL = 0.97;
-/** Bir satıra bu orandan az taşan cümle yazı küçültülerek tek satıra sığdırılır (en çok %12). */
+/** Bir satıra bu orandan az taşan metin yazı küçültülerek tek satıra sığdırılır (en çok %12); bundan uzunu sayfalara bölünür. */
 const FIT_SHRINK = 1.12;
 
 /** Metnin yaklaşık genişliği (em). */
@@ -156,12 +156,13 @@ export function captionLineEm(width: number, height: number, safeRight: number):
   return (box / CAPTION_FONT) * LINE_FILL;
 }
 
-/** Sayfa metni için yazı ölçeği (1 = tam boy) ve tek satır mı: tek satıra az taşıyorsa küçültülür, sığmıyorsa iki satır. */
-export function captionFit(text: string, lineEm: number): { scale: number; oneLine: boolean } {
+/**
+ * Sayfa metni için yazı ölçeği (1 = tam boy). Altyazı her zaman tek satırdır (iki satıra bölünmez): satıra az taşan metin
+ * küçülerek sığar; sayfalar zaten tek satırı aşmayacak şekilde bölünür (captionPages).
+ */
+export function captionFit(text: string, lineEm: number): { scale: number; oneLine: true } {
   const em = emWidth(text);
-  if (em <= lineEm) return { scale: 1, oneLine: true };
-  if (em <= lineEm * FIT_SHRINK) return { scale: lineEm / em, oneLine: true };
-  return { scale: 1, oneLine: false };
+  return { scale: em <= lineEm ? 1 : Math.max(0.5, lineEm / em), oneLine: true };
 }
 
 /** Yatay 1920 genişlikte bir satır (em). */
@@ -244,8 +245,8 @@ export function captionPages(captions: Timeline["captions"], lineEm: number = LI
       groups.push(sentence);
       continue;
     }
-    // Uzun cümle: sayfa başına en çok iki satır; kesimi en doğal yere koy, iki yarı birbirine yakın olsun.
-    const pageEm = lineEm * 2 * 0.92;
+    // Uzun cümle: sayfa başına tek satır (iki satır yok); kesimi en doğal yere koy, sayfalar birbirine yakın olsun.
+    const pageEm = lineEm * FIT_SHRINK;
     const parts = Math.max(2, Math.ceil(em(sentence) / pageEm));
     groups.push(...splitSentence(sentence, parts, pageEm, em));
   }

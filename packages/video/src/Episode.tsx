@@ -141,7 +141,7 @@ function Captions({ captions, typography }: { captions: Timeline["captions"]; ty
   if (!page) return null;
   // Dikeyde altyazı platformun alt arayüzünün üstünde ve sağdaki düğmelerden uzakta (ortalı, iki yandan eşit pay).
   const tall = height > width;
-  // Tek satıra sığan (ya da az taşıp küçülerek sığan) sayfa asla ikiye bölünmez.
+  // Altyazı hep tek satır (nowrap); kelime ortasından da bölünmez (keep-all).
   const fit = captionFit(page.tokens.map((t) => t.text).join(""), lineEm);
 
   return (
@@ -156,7 +156,8 @@ function Captions({ captions, typography }: { captions: Timeline["captions"]; ty
           lineHeight: 1.25,
           color: "white",
           textShadow: "0 3px 12px rgba(0,0,0,0.85)",
-          whiteSpace: fit.oneLine ? "nowrap" : "pre-wrap",
+          whiteSpace: "nowrap",
+          wordBreak: "keep-all",
         }}
       >
         {page.tokens.map((t) => {

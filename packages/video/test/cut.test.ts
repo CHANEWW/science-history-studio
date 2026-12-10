@@ -93,7 +93,7 @@ describe("captionPages (cümle bazlı)", () => {
     for (const p of pages.slice(0, -1)) {
       expect(p).not.toMatch(/(?:의|라고|다고|한|는)$/);
     }
-    for (const p of pages) expect(emWidth(p)).toBeLessThanOrEqual(captionLineEm(1920, 1080, 0) * 2);
+    for (const p of pages) expect(emWidth(p)).toBeLessThanOrEqual(captionLineEm(1920, 1080, 0) * 1.12);
   });
   it("em 폭: 한글, 공백, 라틴, 문장부호", () => {
     expect(emWidth("가 a.")).toBeCloseTo(0.9 + 0.28 + 0.55 + 0.35);
@@ -107,12 +107,15 @@ describe("captionPages (cümle bazlı)", () => {
     const pages = captionPages(ws);
     expect(pages.map((p) => p.tokens.map((t) => t.text).join(""))).toEqual(["짧은", long, " 끝."].map((x, i) => (i === 2 ? "끝." : x)));
   });
-  it("captionFit: sığar, az taşar (küçülür), çok taşar (iki satır)", () => {
+  it("captionFit: sığar (1), az taşar (küçülür), çok taşar (alt sınır 0,5); hep tek satır", () => {
     expect(captionFit("가나다", 20)).toEqual({ scale: 1, oneLine: true });
-    const text = "가".repeat(23); // 20.7 em
-    const fit = captionFit(text, 20);
-    expect(fit.oneLine).toBe(true);
-    expect(fit.scale).toBeCloseTo(20 / emWidth(text));
-    expect(captionFit("가".repeat(30), 20)).toEqual({ scale: 1, oneLine: false });
+    const text = "가".repeat(23);
+    expect(captionFit(text, 20).scale).toBeCloseTo(20 / emWidth(text));
+    expect(captionFit("가".repeat(100), 20)).toEqual({ scale: 0.5, oneLine: true });
+  });
+  it("두 줄 만들지 않는다: 7 Ara'daki ay mesafesi cümlesi tek satırlık sayfalara bölünür", () => {
+    const pages = pageTexts("아리스타르코스는 방법을 열었고, 히파르코스는 실제에 가까운 규모를 보였으며, 오늘의 레이저 측정은 그 값을 센티미터 단위로 다듬었다");
+    expect(pages.length).toBeGreaterThan(1);
+    for (const p of pages) expect(emWidth(p)).toBeLessThanOrEqual(captionLineEm(1920, 1080, 0) * 1.12);
   });
 });
