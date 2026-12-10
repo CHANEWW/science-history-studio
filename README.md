@@ -1,5 +1,9 @@
 # AI Video Factory
 
+> **한국어·과학사 영상 제작용으로 수정한 저장소입니다.**
+>
+> 이 저장소는 [ersinkoc/AI-Video-Factory](https://github.com/ersinkoc/AI-Video-Factory)(MIT License)를 기반으로, 한국어 음성·자막과 과학사 영상 제작에 맞게 수정·보완한 버전입니다. 원작의 저작권 표기와 MIT 라이선스는 [LICENSE](LICENSE)에 그대로 유지되어 있습니다.
+
 **English** · [Türkçe](README-TR.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/ersinkoc/AI-Video-Factory)](https://github.com/ersinkoc/AI-Video-Factory/releases)
