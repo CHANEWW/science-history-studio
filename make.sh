@@ -23,6 +23,13 @@ if [ $CONT = 0 ]; then
   ID=$(grep -Eo '[0-9]{4}-[0-9]{2}-[0-9]{2}-[^ ]+' /tmp/shs-new.txt | tail -1)
   [ -z "$ID" ] && { echo "에피소드 ID를 찾지 못했습니다. 위 화면을 Claude에게 보내 주세요."; exit 1; }
   echo "$ID" > .last-episode
+  # 쇼츠는 만들지 않음 (input.short=false)
+  python3 - "$ID" <<'PY'
+import json,sys
+p=f".data/assets/episodes/{sys.argv[1]}/state.json"
+s=json.load(open(p)); s["input"]["short"]=False
+json.dump(s,open(p,"w"),ensure_ascii=False,indent=2)
+PY
   step "2. 자료 조사 (위키백과 출처 등록)"
   pnpm tsx scripts/sh-research.ts fetch "$ID" 2>&1 | tee -a "$LOG" | tail -20
   step "3. 대본 작성"
