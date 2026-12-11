@@ -52,6 +52,8 @@ run episode approve "$ID" concept || { echo "컨셉 승인 실패: 위 화면을
 TAIL=25 run episode run "$ID"
 step "6.5 실제 역사 사료 삽입 (퍼블릭 도메인, 그림을 직접 보고 검증)"
 if [ -f scripts/sh-archive.ts ]; then pnpm tsx scripts/sh-archive.ts auto "$ID" 2>&1 | tee -a "$LOG" | tail -30 || true; TAIL=8 run episode run "$ID"; else echo "(sh-archive 미설치: 건너뜀)"; fi
+step "6.8 자막·음성 싱크 점검 (낱말 시간표 이상 구간)"
+pnpm tsx scripts/sh-sync-check.ts "$ID" 2>&1 | tee -a "$LOG" | tail -20
 step "7. 프리뷰 승인 → 렌더링"
 run episode approve "$ID" preview
 TAIL=15 run episode run "$ID"

@@ -190,6 +190,31 @@ function sayKoreanCounter(token: string): string | undefined {
 }
 
 /**
+ * 한국어 비율: "3 대 1"과 "3:1"의 수는 한자어로 읽는다 ("삼 대 일"; TTS가 "세 대 일"로 읽는다). "9 대 3 대 3 대 1"처럼
+ * 이어진 비율도 처리하고, 조사가 붙어도 유지된다("1은" → "일은"). "대"가 숫자 사이에 끼지 않은 글("3 대학")은 건드리지 않는다.
+ */
+const NUM_LEAD = /^(\d{1,3}(?:,\d{3})+|\d+)(?![\d]|[.,]\d)/u;
+const isNum = (t: string | undefined): boolean => t !== undefined && NUM_LEAD.test(t);
+function sayKoreanRatio(tokens: string[], i: number): string | undefined {
+  const tok = tokens[i]!;
+  const lead = /^["'“‘«(\[]*/.exec(tok)![0];
+  const body = tok.slice(lead.length);
+  const colon = /^\d+(?::\d+)+/u.exec(body);
+  if (colon) {
+    const nums = colon[0].split(":").map(Number);
+    if (!nums.every((n) => Number.isSafeInteger(n) && n < 1e8)) return undefined;
+    return lead + nums.map(sinoKorean).join(" 대 ") + body.slice(colon[0].length);
+  }
+  const m = NUM_LEAD.exec(body);
+  if (!m) return undefined;
+  const before = tokens[i - 1] === "대" && isNum(tokens[i - 2]);
+  const after = tokens[i + 1] === "대" && isNum(tokens[i + 2]);
+  const n = Number(m[1]!.replace(/,/g, ""));
+  if (!(before || after) || !Number.isSafeInteger(n) || n >= 1e8) return undefined;
+  return lead + sinoKorean(n) + body.slice(m[0].length);
+}
+
+/**
  * 한국어 연음 오독: TTS가 "독일 수학자"를 "독 + 일수학자"로 끊어 읽는다("일수"를 한 낱말로 본다).
  * 해당 낱말 뒤에 쉼표를 하나 넣어 낱말 경계를 지킨다("독일," 하고 아주 짧게 쉰다). 자막(원문)은 그대로다.
  */
@@ -243,6 +268,12 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
       }),
     );
     if (!hit) {
+      const ratio = lang === "ko" ? sayKoreanRatio(tokens, i) : undefined;
+      if (ratio) {
+        groups.push({ written: [tokens[i]!], spoken: [ratio] });
+        i++;
+        continue;
+      }
       const counter = lang === "ko" ? sayKoreanCounter(tokens[i]!.replace(/^["'“‘«(\[]+/, "")) : undefined;
       if (counter) {
         const lead = /^["'“‘«(\[]*/.exec(tokens[i]!)![0];

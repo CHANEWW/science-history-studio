@@ -65,6 +65,14 @@ describe("Korean lexicon", () => {
     expect(plan.spoken).toBe("나사가 지피에스를 쓰고, 속도는 7 km/s입니다. 뉴턴의 프린키피아.");
   });
 
+  it("한국어: 비율은 한자어 수로 읽는다 (3 대 1 → 삼 대 일)", () => {
+    const ko = {};
+    expect(sayPlan("우성과 열성이 3 대 1로 나온다. 9 대 3 대 3 대 1, 3:1, (9:3:3:1)은 같다", ko, "ko").spoken).toBe("우성과 열성이 삼 대 일로 나온다. 구 대 삼 대 삼 대 일, 삼 대 일, (구 대 삼 대 삼 대 일)은 같다");
+    expect(sayPlan("하지만 3 대 1은 이상적이다", ko, "ko").spoken).toBe("하지만 삼 대 일은 이상적이다");
+    // 숫자 사이에 끼지 않은 "대", 다른 언어, 소수·큰 수는 그대로 둔다.
+    expect(sayPlan("3 대학 2 대 가족 1.5:2 100000000:1", ko, "ko").spoken).toBe("3 대학 2 대 가족 1.5:2 100000000:1");
+    expect(sayPlan("3 대 1", ko, "en").spoken).toBe("3 대 1");
+  });
   it("한국어: 숫자 뒤의 '개월'은 한자어 수로 읽는다", () => {
     const ko = LEXICON.ko!;
     expect(sayPlan("14개월 동안 기록했다. (3개월을 쉬고 1,200개월 뒤", ko, "ko").spoken).toBe("십사개월 동안 기록했다. (삼개월을 쉬고 천이백개월 뒤");

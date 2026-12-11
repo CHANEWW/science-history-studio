@@ -4,6 +4,17 @@ import { ALIGN, alignWords, parseSilences } from "../src/align.ts";
 const gaps = (words: { startMs: number; endMs: number }[]) => words.slice(1).flatMap((w, i) => (w.startMs > words[i]!.endMs ? [[words[i]!.endMs, w.startMs]] : []));
 
 describe("kelime zamanlarının sessizliklere hizalanması", () => {
+  it("이니셜의 마침표('J. W.')는 문장 끝 휴지가 아니다: 뒤의 침묵에 붙지 않고 글자 수만큼 시간을 받는다", () => {
+    // "반면 J. W. 포르테우스는 보았다": 침묵은 문장 끝 한 곳(2000~2400)뿐이고 이니셜 사이에는 없다.
+    const words = alignWords("반면 J. W. 포르테우스는 보았다. 끝났다", 3000, [{ start: 2000, end: 2400 }]);
+    const initials = words.filter((w) => /^\p{Lu}\.$/u.test(w.text));
+    expect(initials).toHaveLength(2);
+    // 이니셜은 한 글자라도 가중치 4: 한 글자짜리 일반 낱말보다 길다.
+    for (const w of initials) expect(w.endMs - w.startMs).toBeLessThan(700);
+    expect(initials[0]!.endMs).toBe(initials[1]!.startMs);
+    expect(words.find((w) => w.text === "보았다.")!.endMs).toBeLessThanOrEqual(2000);
+  });
+
   it("noktalama duraklamaları sesteki sessizliklere oturur; sessiz virgül boşluksuz kalır; baş ve sondaki sessizlikte kelime yok", () => {
     // "aaaa bbbb, cccc. dddd, eeee": nokta ve ilk virgül duraklar, ikinci virgülde ses durmaz.
     const words = alignWords("aaaa bbbb, cccc. dddd, eeee", 3000, [

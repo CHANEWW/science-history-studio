@@ -51,6 +51,8 @@ function tokens(text: string): Token[] {
     const letters = w.match(/\p{L}/gu)?.length ?? 0;
     const digits = w.match(/\d/g)?.length ?? 0;
     const last = i === words.length - 1;
+    // 이니셜("J. W. 포르테우스")의 마침표는 문장 끝이 아니다. 음성은 "제이 더블유"처럼 글자를 읽고 쉬지 않으므로 휴지를 두지 않고, 글자 하나가 한 음절 이상 걸려 가중치를 높인다.
+    if (/^\p{Lu}\.$/u.test(w)) return { text: w, weight: 4 };
     const pause: Pause | undefined = last ? undefined : /[.!?…]["'”’»)]*$/.test(w) ? "sentence" : /[,;:—–]["'”’»)]*$/.test(w) ? "comma" : undefined;
     return { text: w, weight: letters + digits * 3 + 1, ...(pause ? { pause } : {}) };
   });
