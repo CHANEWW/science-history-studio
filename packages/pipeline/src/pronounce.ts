@@ -218,7 +218,13 @@ function sayKoreanRatio(tokens: string[], i: number): string | undefined {
  * 한국어 연음 오독: TTS가 "독일 수학자"를 "독 + 일수학자"로 끊어 읽는다("일수"를 한 낱말로 본다).
  * 해당 낱말 뒤에 쉼표를 하나 넣어 낱말 경계를 지킨다("독일," 하고 아주 짧게 쉰다). 자막(원문)은 그대로다.
  */
-const KO_BOUNDARY: readonly { word: string; next: RegExp }[] = [{ word: "독일", next: /^수/u }];
+const KO_BOUNDARY: readonly { word: string; next: RegExp }[] = [
+  { word: "독일", next: /^수/u },
+  // "파동을 내는 쪽이나"를 "파동을내는"으로 붙여 읽는다: 목적어 뒤에서 끊는다.
+  { word: "파동을", next: /^내는/u },
+  // "이미 매일"을 "이미매일"로 붙여 읽는다: 부사가 겹칠 때 끊는다.
+  { word: "이미", next: /^(?:매일|늘|항상|벌써|모두|이제)/u },
+];
 
 /**
  * 한국어 절 끝 휴지: "삼각형을 풀자 오차가 크게 줄었다"를 TTS가 쉬지 않고 "풀자오차가"로 이어 읽는다.
@@ -226,6 +232,40 @@ const KO_BOUNDARY: readonly { word: string; next: RegExp }[] = [{ word: "독일"
  * ("과학자", "학자", "오자", "주자")는 어간 목록에 없어서 건드리지 않는다. 자막(원문)은 그대로다.
  */
 const KO_CLAUSE_PAUSE = /^(?:풀|하|되|보|나오|가|받|내|알|찾|만들|돌|얻|들어가|나타나|드러나|밝혀지|이르|깨닫)자$/u;
+
+/**
+ * 한국어 연결형 휴지: "진동수가 늘어 높은 음이 된다"를 TTS가 "늘어높은"으로 붙여 읽는다. 변화·이동을 나타내는 동사의
+ * 연결형("늘어", "줄어", "높아져", "퍼져")이 낱말 하나로 떨어지고 뒤에 말이 이어지면 쉼표를 넣어 "늘어, 높은"으로 끊는다.
+ * 목록의 낱말만 다루며 문장 끝 낱말(마침표 붙은 것)은 건드리지 않는다. 자막(원문)은 그대로다.
+ */
+const KO_LINK_PAUSE =
+  /^(?:늘어|줄어|커져|작아져|높아져|낮아져|빨라져|느려져|길어져|짧아져|강해져|약해져|밝아져|어두워져|뜨거워져|차가워져|퍼져|모여|흩어져|밀려|당겨|떨어져|올라|내려|늘어나|줄어들|벌어져|좁아져|넓어져|이어져|쌓여|섞여|갈라져)$/u;
+
+/**
+ * 한국어 문장 첫머리 주제어 휴지: "둘은 같은 문제를 …"을 TTS가 "둘은같은 문제를"로 붙여 읽는다. 문장 맨 앞의 대명사·수사 +
+ * 주제 조사("둘은", "셋은", "이것은"; "우리는"처럼 쉼이 이어지는 대명사는 뺐다)는 뒤에 쉼표를 넣어 "둘은, 같은 문제를"로 끊어 읽게 한다. 목록의 낱말만
+ * 다루므로 "같은", "많은", "있는" 같은 관형형은 건드리지 않는다. 자막(원문)은 그대로다.
+ */
+const KO_TOPIC_PAUSE = /^(?:둘|셋|넷|다섯|여섯|양쪽|이것|그것|저것)(?:은|는)$/u;
+const SENTENCE_END = /[.!?…。]["'”’)\]]*$/u;
+
+/**
+ * 한국어 "빛" 뒤 조사 연음: "별빛의 색"을 TTS가 "별비대 색"으로 읽는다. 표준 발음은 [별삐체]다: "빛"은 받침 ㅊ이 뒤 모음으로
+ * 넘어가고("-의"는 소유격일 때 [에]로 읽는다), 별·달·햇·불·눈·노을 같은 앞말 뒤에서는 된소리가 된다(별빛 [별삗]).
+ * 조사 "의/이/을/은/에"가 붙은 낱말만 소리 나는 대로 적어 TTS에 보낸다("별빛의" → "별삐체", "빛의" → "비체").
+ * 자막(원문)은 그대로다.
+ */
+const KO_BIT = /^(.*?)(빛)(의|이|을|은|에)$/u;
+const BIT_JOSA: Record<string, string> = { 의: "체", 이: "치", 을: "츨", 은: "츤", 에: "체" };
+const BIT_TENSE = /(?:별|달|햇|불|눈|노을|아침|저녁|태양|햇살|새벽)$/u;
+export function sayKoreanLight(core: string): string | undefined {
+  const m = KO_BIT.exec(core);
+  if (!m) return undefined;
+  const head = m[1]!;
+  // 앞말이 없거나(빛의) 앞말이 정해진 합성어일 때만 바꾼다: "자외선빛" 같은 낱말은 건드리지 않는다.
+  if (head !== "" && !BIT_TENSE.test(head)) return undefined;
+  return `${head}${head === "" ? "비" : "삐"}${BIT_JOSA[m[3]!]!}`;
+}
 
 /** Okunuş planının bir parçası: özgün kelimeler ve TTS'e giden karşılıkları (değişmeyen kelimede ikisi aynı). */
 export interface SayGroup {
@@ -281,11 +321,19 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
         i++;
         continue;
       }
+      const light = lang === "ko" ? sayKoreanLight(parts[i]!.core) : undefined;
+      if (light) {
+        groups.push({ written: [tokens[i]!], spoken: [`${parts[i]!.lead}${light}${parts[i]!.tail}`] });
+        i++;
+        continue;
+      }
       const boundary =
         lang === "ko" &&
         parts[i]!.tail === "" &&
         (KO_BOUNDARY.some((b) => parts[i]!.core === b.word && b.next.test(tokens[i + 1] ?? "")) ||
-          (KO_CLAUSE_PAUSE.test(parts[i]!.core) && tokens[i + 1] !== undefined));
+          (KO_CLAUSE_PAUSE.test(parts[i]!.core) && tokens[i + 1] !== undefined) ||
+          (KO_LINK_PAUSE.test(parts[i]!.core) && tokens[i + 1] !== undefined) ||
+          (KO_TOPIC_PAUSE.test(parts[i]!.core) && tokens[i + 1] !== undefined && (i === 0 || SENTENCE_END.test(tokens[i - 1]!))));
       if (boundary) {
         groups.push({ written: [tokens[i]!], spoken: [`${parts[i]!.lead}${parts[i]!.core},`] });
         i++;

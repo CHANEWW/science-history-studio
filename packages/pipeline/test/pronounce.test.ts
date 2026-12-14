@@ -105,4 +105,45 @@ describe("Korean lexicon", () => {
     expect(sayPlan("과학자 오자 주자 풀자. 풀자", ko, "ko").spoken).toBe("과학자 오자 주자 풀자. 풀자");
     expect(sayPlan("삼각형을 풀자 오차가", ko, "en").spoken).toBe("삼각형을 풀자 오차가");
   });
+
+  it("한국어: 문장 첫머리 주제어('둘은', '그는') 뒤에 쉼표를 넣고, 관형형 '같은'과 문장 중간은 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("둘은 같은 문제를 각자 다른 방식으로 풀었다.", ko, "ko").spoken).toBe("둘은, 같은 문제를 각자 다른 방식으로 풀었다.");
+    expect(sayPlan("끝났다. 셋은 떠났다.", ko, "ko").spoken).toBe("끝났다. 셋은, 떠났다.");
+    expect(sayPlan("같은 문제를 풀었다. 많은 사람이", ko, "ko").spoken).toBe("같은 문제를 풀었다. 많은 사람이");
+    expect(sayPlan("나는 둘은 안다", ko, "ko").spoken).toBe("나는 둘은 안다");
+    expect(sayPlan("둘은 같은", ko, "en").spoken).toBe("둘은 같은");
+  });
+
+  it("한국어: '파동을 내는 쪽이나'는 '파동을,'에서 끊고 다른 '파동을'은 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("도플러는 파동을 내는 쪽이나 받는 쪽이", ko, "ko").spoken).toBe("도플러는 파동을, 내는 쪽이나 받는 쪽이");
+    expect(sayPlan("파동을 받는 쪽", ko, "ko").spoken).toBe("파동을 받는 쪽");
+  });
+
+  it("한국어: '빛'+조사는 소리 나는 대로 읽는다(별빛의 → 별삐체), 다른 낱말과 영어 모드는 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("별빛의 색", ko, "ko").spoken).toBe("별삐체 색");
+    expect(sayPlan("햇빛이 달빛을 비춘다", ko, "ko").spoken).toBe("햇삐치 달삐츨 비춘다");
+    expect(sayPlan("빛의 속도, 빛은 빠르다", ko, "ko").spoken).toBe("비체 속도, 비츤 빠르다");
+    expect(sayPlan("“별빛의” 색", ko, "ko").spoken).toBe("“별삐체” 색");
+    expect(sayPlan("별빛의, 색", ko, "ko").spoken).toBe("별삐체, 색");
+    expect(sayPlan("자외선빛의 색", ko, "ko").spoken).toBe("자외선빛의 색");
+    expect(sayPlan("별빛의 색", ko, "en").spoken).toBe("별빛의 색");
+  });
+
+  it("한국어: '이미 매일'은 '이미,'에서 끊고, '우리는'에는 쉼표를 더하지 않는다", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("우리는 이미 매일 듣고 있었다.", ko, "ko").spoken).toBe("우리는 이미, 매일 듣고 있었다.");
+    expect(sayPlan("이미 알고 있었다", ko, "ko").spoken).toBe("이미 알고 있었다");
+  });
+
+  it("한국어: 동사 연결형('늘어', '퍼져') 뒤에 쉼표를 넣고 문장 끝·영어 모드는 그대로", () => {
+    const ko = LEXICON.ko!;
+    expect(sayPlan("진동수가 늘어 높은 음이 된다.", ko, "ko").spoken).toBe("진동수가 늘어, 높은 음이 된다.");
+    expect(sayPlan("파장이 퍼져 소리가 작아진다", ko, "ko").spoken).toBe("파장이 퍼져, 소리가 작아진다");
+    expect(sayPlan("소리가 늘어.", ko, "ko").spoken).toBe("소리가 늘어.");
+    expect(sayPlan("진동수가 늘어", ko, "ko").spoken).toBe("진동수가 늘어");
+    expect(sayPlan("진동수가 늘어 높은", ko, "en").spoken).toBe("진동수가 늘어 높은");
+  });
 });

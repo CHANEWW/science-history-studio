@@ -125,6 +125,13 @@ ${RESEARCH_POLICY}`,
 export const NUMBERS_AND_NAMES =
   "Write numbers, years, amounts, percentages and ordinals with digits in the narration language's own conventions (Turkish: 1453, 1,5 milyon, 3.000, %75, II. Mehmed, 19. yüzyıl, 1990'larda; never an English decimal point); the voice stage reads them aloud correctly and the subtitles show the digits. No ≈, ~ or × in the narration: write the word. Keep names of people, companies, products and programming languages in their original spelling (C++, JavaScript, Steve Jobs), and abbreviations as abbreviations (TBMM, ABD, COBOL); never translate, expand or respell them the way they sound: the voice stage decides how each is said.";
 
+/**
+ * 한국어 낭독 쉼 (사용자: TTS가 "둘은같은", "파동을내는", "이미매일", "늘어높은"처럼 낱말을 붙여 읽는다). 코드의 쉼 규칙
+ * (pronounce.ts)은 목록에 있는 낱말만 잡으므로, 대본 단계에서 모델이 쉼표를 직접 쓰게 해 목록 밖의 경우도 막는다.
+ */
+export const KOREAN_PAUSES =
+  "Korean narration is read by a TTS that glues neighbouring words into one breath unless there is punctuation (it read '둘은 같은' as '둘은같은', '파동을 내는' as '파동을내는', '이미 매일' as '이미매일', '늘어 높은' as '늘어높은'). Put a comma where a speaker would pause: after a sentence-opening subject or topic ('둘은, 같은 문제를 …'), after an object before its verb phrase when both are long ('파동을, 내는 쪽이나 받는 쪽이'), between two adverbs ('이미, 매일 듣고 있었다'), after a connective verb form ('진동수가 늘어, 높은 음이 된다'), and after '-자', '-며', '-는데', '-지만' clauses. Keep each comma-separated chunk short (about 3–8 syllables), and never put a comma inside a word or before a particle.";
+
 export function screenwriter(brief: EpisodeBrief, story: StoryOut, deps?: AgentDeps): Promise<AgentResult<ScriptOut>> {
   const wpm = wordsPerMinute(brief);
   const targetWords = Math.round((brief.targetSec / 60) * wpm);
@@ -140,7 +147,7 @@ Rules:
 - Total narration ≈ ${targetWords} words (${wpm} wpm for this voice/language). This is a hard length budget: stay within ±10%. ${brief.targetSec <= 150 ? "Short film: write 10–14 scenes of roughly 7–12 seconds each (one image-worthy idea per scene, never fewer than 10)." : "Scenes 20–60 seconds each."}
 - Open with the story's hook moment, not a greeting. End every scene with a forward pull that the next scene answers, preferably a consequence or a "but"; use a question for at most one scene in four, never two in a row. Use callbacks to earlier details. The final scene is a reflective close: one sentence recalling the core idea, then one open question that ties it to the viewer's own life (e.g. "So what does your night sky look like today?"); no thank-you or goodbye lines.
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
-- Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}
+- Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? `\n- ${KOREAN_PAUSES}` : ""}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}
 ${SCRIPT_CLAIM_POLICY}`,

@@ -131,6 +131,9 @@ describe("senaryo ajanları", () => {
     const a = await capture((d) => screenwriter({ ...brief, lessons: ["Kısa yaz"] }, story, d));
     expect(a.system).toContain("Total narration ≈ 230 words (115 wpm");
     expect(a.system).toContain("Lessons from previous episodes (follow them, but they never override the channel's art style and palette, and never forbid the code's own camera devices: depth of field, motion blur, the round magnifier inset and medium or close framing that leaves the legs below the frame, never ask for a name label in every shot: code tags each person where they first appear, and never require on-screen text to copy the narration word for word: titles, cards, labels and signs are short summaries of a few words):\n- Kısa yaz");
+    expect(a.system).not.toContain("glues neighbouring words");
+    const ko = await capture((d) => screenwriter({ ...brief, lang: "ko" }, story, d));
+    expect(ko.system).toContain("glues neighbouring words");
     expect(a.prompt).toBe(`Story:\n${JSON.stringify(story, null, 2)}`);
     const b = await capture((d) => scriptDoctor({ ...brief, lang: "en", wordsPerMinute: 100 }, story, script, d));
     expect(b.system).toContain("keep total narration ≈ 200 words");
