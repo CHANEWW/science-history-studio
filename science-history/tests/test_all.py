@@ -37,6 +37,43 @@ class Korean(unittest.TestCase):
         self.assertEqual([p.name for p in make_router("lively").providers], ["edge"])
         with self.assertRaises(ValueError): make_router("x")
 
+    def test_azure_preset_only_with_key(self):
+        import os
+        from unittest import mock
+        from engines.tts.presets import make_router
+        with mock.patch.dict(os.environ, {"AZURE_SPEECH_KEY": "k", "AZURE_SPEECH_REGION": "koreacentral"}):
+            self.assertEqual([p.name for p in make_router("calm").providers], ["azure", "edge"])
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual([p.name for p in make_router("calm").providers], ["edge"])
+
+    def test_azure_engine(self):
+        import tempfile, urllib.error
+        from pathlib import Path
+        from engines.tts.azure import AzureTTS
+        from engines.tts.base import TTSUnavailable
+        calls = []
+        class Res:
+            def __init__(s, b): s.b = b
+            def read(s): return s.b
+            def __enter__(s): return s
+            def __exit__(s, *a): return False
+        def flaky(req, timeout=0):
+            calls.append(req)
+            if len(calls) < 3: raise urllib.error.HTTPError(req.full_url, 503, "x", {}, None)
+            return Res(b"mp3")
+        with tempfile.TemporaryDirectory() as d:
+            e = AzureTTS(key="k", region="koreacentral", wait=0, opener=flaky)
+            out = e.generate("A & B <c>", Path(d) / "a.mp3")
+            self.assertEqual(out.read_bytes(), b"mp3")
+            self.assertEqual(len(calls), 3)
+            body = calls[0].data.decode()
+            self.assertIn("ko-KR-HyunsuMultilingualNeural", body)
+            self.assertIn("A &amp; B &lt;c&gt;", body)
+            self.assertEqual(calls[0].headers["Ocp-apim-subscription-key"], "k")
+            def denied(req, timeout=0): raise urllib.error.HTTPError(req.full_url, 401, "x", {}, None)
+            with self.assertRaises(TTSUnavailable): AzureTTS(key="k", region="r", wait=0, opener=denied).generate("a", Path(d) / "b.mp3")
+            with self.assertRaises(TTSUnavailable): AzureTTS(key="", region="").generate("a", Path(d) / "c.mp3")
+
 
 class Fake(TTSProvider):
     def __init__(self, name, ok): self.name, self.ok = name, ok

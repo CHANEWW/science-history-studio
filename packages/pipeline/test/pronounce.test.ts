@@ -91,6 +91,11 @@ describe("Korean lexicon", () => {
     expect(sinoKorean(23456)).toBe("이만삼천사백오십육");
   });
 
+  it("한국어: '떠 당시'는 붙여 읽지 않게 쉼표를 넣고, 다른 '떠'는 그대로", () => {
+    expect(sayPlan("기구를 타고 52시간을 떠 당시 세계 기록을 세웠다", [], "ko").spoken).toContain("떠, 당시");
+    expect(sayPlan("구름이 떠 있었다", [], "ko").spoken).not.toContain("떠,");
+  });
+
   it("한국어: '독일 수학자'는 낱말 경계에 쉼표를 넣고, 다른 경우는 그대로", () => {
     const ko = LEXICON.ko!;
     expect(sayPlan("1571년 독일 수학자 케플러가 태어났다", ko, "ko").spoken).toBe("1571년 독일, 수학자 케플러가 태어났다");
