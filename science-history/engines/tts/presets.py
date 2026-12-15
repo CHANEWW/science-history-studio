@@ -1,20 +1,17 @@
-"""분위기별 목소리 프리셋 (사용자가 직접 들어보고 선택, 2026-12-09).
+"""목소리 규칙 (사용자 결정, 2026-12-15): 영상 목소리는 무조건 Edge 현수(남) 하나로 고정한다.
 
-calm   : 잔잔한 다큐 → Edge 현수(남). 빠르고 무료.
-lively : 발랄한 영상 → Qwen Aiden(남). 느리지만 맥북 안에서 실행. 실패 시 현수로 대체.
+분위기(calm/lively)와 상관없이 현수만 쓴다. 실패해도 다른 목소리(Qwen 등)로 바꾸지 않는다
+(한 영상 안에서 목소리가 섞였음: 베게너 편). Edge가 실패하면 EdgeTTS가 먼저 여러 번 다시 시도하고,
+그래도 안 되면 멈춘다. 다시 돌리면 이미 만든 장면은 건너뛰고 남은 장면만 만든다.
+Qwen(engines/tts/qwen.py)은 목소리 비교 시험용으로만 남겨 둔다.
 """
 from .edge import EdgeTTS
-from .qwen import QwenTTS
 from .router import TTSRouter
 
 HYUNSU = "ko-KR-HyunsuMultilingualNeural"
 
 
 def make_router(mood: str = "calm", log_path=None) -> TTSRouter:
-    if mood == "calm":
-        providers = [EdgeTTS(voice=HYUNSU), QwenTTS(speaker="Aiden")]
-    elif mood == "lively":
-        providers = [QwenTTS(speaker="Aiden"), EdgeTTS(voice=HYUNSU)]
-    else:
+    if mood not in ("calm", "lively"):
         raise ValueError(f"알 수 없는 분위기: {mood} (calm 또는 lively)")
-    return TTSRouter(providers, log_path)
+    return TTSRouter([EdgeTTS(voice=HYUNSU)], log_path)

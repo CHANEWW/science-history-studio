@@ -16,7 +16,7 @@ export const LOCAL_TTS_MOODS = ["calm", "lively"] as const;
 
 /**
  * 로컬 한국어 TTS (Science History Studio): `science-history/scripts/tts_cli.py`를 Python으로 실행한다.
- * 무료. 분위기 calm = Edge 현수(남), lively = Qwen3-TTS Aiden(남), 한쪽이 실패하면 다른 쪽으로 대체.
+ * 무료. 목소리는 분위기와 상관없이 Edge 현수(남) 하나로 고정(다른 목소리로 대체하지 않는다: engines/tts/presets.py).
  * 단어별 시간은 주지 않는다(파이프라인이 녹음된 음성에 맞춰 정렬: pipeline/src/align.ts).
  * `YS_LOCAL_TTS`는 Python 실행 파일(예: .data/tools/tts-venv/bin/python).
  */

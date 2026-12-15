@@ -33,8 +33,8 @@ class Korean(unittest.TestCase):
 
     def test_presets(self):
         from engines.tts.presets import make_router
-        self.assertEqual([p.name for p in make_router("calm").providers], ["edge", "qwen"])
-        self.assertEqual([p.name for p in make_router("lively").providers], ["qwen", "edge"])
+        self.assertEqual([p.name for p in make_router("calm").providers], ["edge"])
+        self.assertEqual([p.name for p in make_router("lively").providers], ["edge"])
         with self.assertRaises(ValueError): make_router("x")
 
 
