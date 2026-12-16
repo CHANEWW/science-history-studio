@@ -23,13 +23,7 @@ if [ $CONT = 0 ]; then
   ID=$(grep -Eo '[0-9]{4}-[0-9]{2}-[0-9]{2}-[^ ]+' /tmp/shs-new.txt | tail -1)
   [ -z "$ID" ] && { echo "에피소드 ID를 찾지 못했습니다. 위 화면을 Claude에게 보내 주세요."; exit 1; }
   echo "$ID" > .last-episode
-  # 쇼츠는 만들지 않음 (input.short=false)
-  python3 - "$ID" <<'PY'
-import json,sys
-p=f".data/assets/episodes/{sys.argv[1]}/state.json"
-s=json.load(open(p)); s["input"]["short"]=False
-json.dump(s,open(p,"w"),ensure_ascii=False,indent=2)
-PY
+  # 쇼츠(세로 영상)도 본편과 함께 만든다 (2026-12-16 규칙): input.short 를 끄지 않는다.
   step "2. 자료 조사 (위키백과 출처 등록)"
   # SH_QUERIES: 줄바꿈으로 구분한 추가 검색어(위키 문서 제목 등). 자동 제작에서 정확한 출처를 모으는 데 쓴다.
   EXTRA=(); while IFS= read -r q; do [ -n "$q" ] && EXTRA+=("$q"); done <<< "${SH_QUERIES:-}"

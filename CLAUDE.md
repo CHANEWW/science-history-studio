@@ -86,6 +86,8 @@ The README is English (`README.md`) with a Turkish copy (`README-TR.md`): when y
 
 - Narrative rules (2026-12-16 onward, every science-history video; instruction from Chanwoo): (1) context and story flow: build the whole video around one through-line and link scenes and topics with cause-and-effect and transition sentences so nothing jumps abruptly; (2) subtitles match the script: subtitles a viewer understands in one read, and the narration's reading flow and breathing follow the story's pace. Config in `science-history/config/quality.yaml` (`narrative`), prompt text `NARRATIVE_FLOW` in `packages/agents/src/agents.ts` (screenwriter).
 
+- Shorts are required (2026-12-16 onward): every new science-history video produces its vertical Short (`<id>.short.mp4`) together with the main video (`make.sh` no longer sets `input.short=false`), and uploads publish the main video plus its matching Short. Config: `science-history/config/quality.yaml` (`outputs`).
+
 ## Versions
 - Every dependency is at its latest version and pinned **exactly** (no `^`). Very new versions blocked by pnpm's minimumReleaseAge rule are listed in `pnpm-workspace.yaml` → `minimumReleaseAgeExclude`. Run integration tests on major version jumps (e.g. postgres 4).
 - Security overrides live in `pnpm-workspace.yaml` → `overrides`. minimatch is forced to 11 (the 10.x DoS fix was never backported); trigger.dev 4.8.3 still asks for ^10 and imports `makeRe`, which 11 removed, so `patches/trigger.dev@4.8.3.patch` replaces it with a package-name glob → RegExp (`*`, `**`, `?`; same matches as minimatch 10). When upgrading trigger.dev, redo or drop the patch and check that `trigger --help` still starts.

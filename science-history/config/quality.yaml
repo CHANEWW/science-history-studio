@@ -7,3 +7,5 @@ retry: { regenerate_failed_scene_only: true, max_attempts: 3 }
 narrative:
   context_flow: true          # 영상 전체 문맥이 드러나게 구성, 장면·화제가 뜬금없이 점프하지 않게 앞뒤 인과와 전환 문장을 자연스럽게 연결
   subtitle_script_match: true # 서사에 맞게 시청자가 단번에 이해할 자막, 나레이션 읽는 흐름과 호흡도 서사 전개에 맞춰 자연스럽게
+# 2026-12-16부터: 앞으로 만드는 모든 영상은 본편과 함께 쇼츠(세로 .short.mp4)도 만들고, 업로드 때도 본편에 맞는 쇼츠를 같이 올린다.
+outputs: { shorts: required, upload_with_short: true }
