@@ -31,7 +31,9 @@ s=json.load(open(p)); s["input"]["short"]=False
 json.dump(s,open(p,"w"),ensure_ascii=False,indent=2)
 PY
   step "2. 자료 조사 (위키백과 출처 등록)"
-  pnpm tsx scripts/sh-research.ts fetch "$ID" 2>&1 | tee -a "$LOG" | tail -20
+  # SH_QUERIES: 줄바꿈으로 구분한 추가 검색어(위키 문서 제목 등). 자동 제작에서 정확한 출처를 모으는 데 쓴다.
+  EXTRA=(); while IFS= read -r q; do [ -n "$q" ] && EXTRA+=("$q"); done <<< "${SH_QUERIES:-}"
+  pnpm tsx scripts/sh-research.ts fetch "$ID" "${EXTRA[@]}" 2>&1 | tee -a "$LOG" | tail -20
   step "3. 대본 작성"
   TAIL=20 run episode run "$ID" --until script
   step "4. 사실 확인 (주장 ↔ 출처 대조)"
@@ -62,5 +64,5 @@ run episode show "$ID"
 run cost --episode "$ID"
 pnpm tsx scripts/sh-research.ts status "$ID" 2>&1 | tail -2
 VIDEO=$(pnpm ys episode show "$ID" 2>/dev/null | grep -E "^Video:" | sed 's/^Video: *//')
-echo; if [ -n "$VIDEO" ] && [ -f "$VIDEO" ]; then echo "완성: $VIDEO"; open "$VIDEO"; else echo "아직 영상이 없습니다. 이 화면 전체를 Claude에게 붙여넣어 주세요."; fi
+echo; if [ -n "$VIDEO" ] && [ -f "$VIDEO" ]; then echo "완성: $VIDEO"; [ -z "${NO_OPEN:-}" ] && open "$VIDEO"; else echo "아직 영상이 없습니다. 이 화면 전체를 Claude에게 붙여넣어 주세요."; fi
 echo "※ 업로드 전 확인: 위 4단계의 '출처 없음/출처와 다름' 주장은 직접 검토하세요. 로그: $LOG"

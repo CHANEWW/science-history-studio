@@ -50,7 +50,7 @@ async function fetchSources() {
   const have = new Set((await loadResearch(store, id)).sources.map((s) => s.url + "|" + s.locator));
   const words = [...new Set(queries.join(" ").split(/[\s,?!.'"“”]+/).filter((w) => w.length >= 2))];
   let added = 0;
-  for (const lang of ["ko", "en"]) {
+  for (const lang of (process.env.SH_LANGS ?? "ko,en").split(",")) {
     const seen = new Set<string>();
     for (const q of queries) for (const page of await wiki(lang, q).catch((e) => { console.log(`  (${lang} 검색 실패: ${e instanceof Error ? e.message : e})`); return []; })) {
       if (seen.has(page.title) || seen.size >= 3) continue; seen.add(page.title);
