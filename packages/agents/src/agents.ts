@@ -132,6 +132,13 @@ export const NUMBERS_AND_NAMES =
 export const KOREAN_PAUSES =
   "Korean narration is read by a TTS that glues neighbouring words into one breath unless there is punctuation (it read '둘은 같은' as '둘은같은', '파동을 내는' as '파동을내는', '이미 매일' as '이미매일', '늘어 높은' as '늘어높은'). Put a comma where a speaker would pause: after a sentence-opening subject or topic ('둘은, 같은 문제를 …'), after an object before its verb phrase when both are long ('파동을, 내는 쪽이나 받는 쪽이'), between two adverbs ('이미, 매일 듣고 있었다'), after a connective verb form ('진동수가 늘어, 높은 음이 된다'), and after '-자', '-며', '-는데', '-지만' clauses. Keep each comma-separated chunk short (about 3–8 syllables), and never put a comma inside a word or before a particle.";
 
+/**
+ * 서사 연결과 자막·대본 일치 (찬우님 지시, 2026-12-16부터 모든 영상에 적용): 장면이 뜬금없이 점프하지 않고, 자막은 서사에
+ * 맞게 한눈에 이해되며, 나레이션의 읽는 흐름과 호흡이 서사 전개에 맞아야 한다. 규칙 원문은 science-history/config/quality.yaml.
+ */
+export const NARRATIVE_FLOW =
+  "Narrative continuity: build the whole video around one clear through-line. No scene or topic may jump abruptly; the end of each scene sets up the next with a cause-and-effect link or a transition sentence, and a new topic is introduced by a bridge that names what changed. Script and subtitles must agree: write lines a viewer understands in a single reading, short enough for the subtitle display time, and let the narration's rhythm and breathing (sentence length, pauses, commas) follow the story's pace, slower on key reveals and faster in build-ups.";
+
 export function screenwriter(brief: EpisodeBrief, story: StoryOut, deps?: AgentDeps): Promise<AgentResult<ScriptOut>> {
   const wpm = wordsPerMinute(brief);
   const targetWords = Math.round((brief.targetSec / 60) * wpm);
@@ -149,6 +156,7 @@ Rules:
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
 - Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? `\n- ${KOREAN_PAUSES}` : ""}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
+- ${NARRATIVE_FLOW}
 ${RESEARCH_POLICY}
 ${SCRIPT_CLAIM_POLICY}`,
       prompt: `Story:\n${JSON.stringify(story, null, 2)}${researchBlock(brief.research)}`,

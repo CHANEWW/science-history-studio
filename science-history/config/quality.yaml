@@ -3,3 +3,7 @@ subtitle: { min_display_sec: 0.8, max_display_sec: 7.0 }
 frames: { sample_every_sec: 5 }     # 5~10초 간격 프레임 추출 시각 검수
 sources: { min_independent: 3, allow_fewer_if_unavailable: true }  # 억지로 채우지 않음
 retry: { regenerate_failed_scene_only: true, max_attempts: 3 }
+# 2026-12-16부터 모든 영상에 적용 (찬우님 지시). 대본 에이전트 프롬프트는 NARRATIVE_FLOW(packages/agents/src/agents.ts)로 반영됨.
+narrative:
+  context_flow: true          # 영상 전체 문맥이 드러나게 구성, 장면·화제가 뜬금없이 점프하지 않게 앞뒤 인과와 전환 문장을 자연스럽게 연결
+  subtitle_script_match: true # 서사에 맞게 시청자가 단번에 이해할 자막, 나레이션 읽는 흐름과 호흡도 서사 전개에 맞춰 자연스럽게
