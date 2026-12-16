@@ -9,3 +9,5 @@ narrative:
   subtitle_script_match: true # 서사에 맞게 시청자가 단번에 이해할 자막, 나레이션 읽는 흐름과 호흡도 서사 전개에 맞춰 자연스럽게
 # 2026-12-16부터: 앞으로 만드는 모든 영상은 본편과 함께 쇼츠(세로 .short.mp4)도 만들고, 업로드 때도 본편에 맞는 쇼츠를 같이 올린다.
 outputs: { shorts: required, upload_with_short: true }
+# 쇼츠는 원본 에피소드의 이어지는 장면 구간으로 만든다(short 단계). 다운로드한 영상 파일을 조각내 편집하는 방식 금지. 원본 폴더가 없으면 임의로 우회하지 말고 먼저 묻는다.
+short_source: { from: episode_scenes, forbid_footage_recut: true }

@@ -88,6 +88,8 @@ The README is English (`README.md`) with a Turkish copy (`README-TR.md`): when y
 
 - Shorts are required (2026-12-16 onward): every new science-history video produces its vertical Short (`<id>.short.mp4`) together with the main video (`make.sh` no longer sets `input.short=false`), and uploads publish the main video plus its matching Short. Config: `science-history/config/quality.yaml` (`outputs`).
 
+- Shorts come from the episode itself (2026-12-16, instruction from Chanwoo): a Short is always the `short` stage's range of consecutive scenes of the original episode, redrawn vertically (`shortRange`, `package.short`). Never rebuild a Short from a downloaded video file (the `footage` pipeline picks scattered pieces, shows a 16:9 picture small in the vertical frame and cuts people; 16 Dec, the Ep.01 and Ep.04 Shorts were made that way and were rejected). If the episode folder is gone, do not work around it: ask first (re-render the episode, or another method the user chooses).
+
 ## Versions
 - Every dependency is at its latest version and pinned **exactly** (no `^`). Very new versions blocked by pnpm's minimumReleaseAge rule are listed in `pnpm-workspace.yaml` → `minimumReleaseAgeExclude`. Run integration tests on major version jumps (e.g. postgres 4).
 - Security overrides live in `pnpm-workspace.yaml` → `overrides`. minimatch is forced to 11 (the 10.x DoS fix was never backported); trigger.dev 4.8.3 still asks for ^10 and imports `makeRe`, which 11 removed, so `patches/trigger.dev@4.8.3.patch` replaces it with a package-name glob → RegExp (`*`, `**`, `?`; same matches as minimatch 10). When upgrading trigger.dev, redo or drop the patch and check that `trigger --help` still starts.
