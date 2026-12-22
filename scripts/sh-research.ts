@@ -9,10 +9,12 @@ import { claimChecker } from "../packages/agents/src/claim-check.ts";
  *   pnpm tsx scripts/sh-research.ts fetch  <episode-id> ["추가 검색어"...]   대본 쓰기 전에: 출처를 모아 등록
  *   pnpm tsx scripts/sh-research.ts verify <episode-id>                      대본 뒤에: 주장마다 출처와 대조
  *   pnpm tsx scripts/sh-research.ts status <episode-id>                      현황만 보기
+ *   pnpm tsx scripts/sh-research.ts add    <episode-id> <ko|en> "문서 제목" 키워드...   그 문서에서 키워드가 많은 단락 3개를 출처로 추가 (검증에서 '출처 없음'이 난 주장 보강용)
  * 검증 규칙: 모델이 고른 "근거 문장"이 출처 발췌문에 그대로 들어 있을 때만 '확인됨'으로 표시한다(지어낸 근거는 자동 탈락).
  */
-const [mode, id, ...extra] = process.argv.slice(2);
-if (!mode || !id || !["fetch", "verify", "status"].includes(mode)) { console.error("사용: pnpm tsx scripts/sh-research.ts fetch|verify|status <episode-id> [검색어...]"); process.exit(1); }
+const [mode, rawId, ...extra] = process.argv.slice(2);
+if (!mode || !rawId || !["fetch", "verify", "status", "add"].includes(mode)) { console.error("사용: pnpm tsx scripts/sh-research.ts fetch|verify|status <episode-id> [검색어...]"); process.exit(1); }
+const id: string = rawId;
 if (existsSync(".env")) process.loadEnvFile(".env");
 
 const store = createStoreFromEnv(process.env);
@@ -22,13 +24,25 @@ const mutate = async (mutation: unknown) => mutateResearch({ id, store, load, ex
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // ---------- fetch ----------
+// 위키미디어 API는 요청이 몰리면 JSON 대신 "You are making too many requests" 글을 돌려준다: 간격을 두고 다시 시도한다.
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function getJson<T>(url: string, headers: Record<string, string>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    await sleep(1200);
+    const text = await (await fetch(url, { headers })).text();
+    try { return JSON.parse(text) as T; } catch (e) {
+      if (attempt >= 6) throw e;
+      console.log(`  (위키 요청 제한: ${attempt * 30}초 쉬고 다시 시도)`); await sleep(attempt * 30000);
+    }
+  }
+}
 async function wiki(lang: string, query: string): Promise<{ title: string; text: string }[]> {
   const api = (params: Record<string, string>) => `https://${lang}.wikipedia.org/w/api.php?${new URLSearchParams({ format: "json", formatversion: "2", redirects: "1", ...params })}`;
   const headers = { "user-agent": "ScienceHistoryStudio/0.1 (educational video research)" };
-  const search = await (await fetch(api({ action: "query", list: "search", srsearch: query, srlimit: "3" }), { headers })).json() as { query?: { search?: { title: string }[] } };
+  const search = await getJson<{ query?: { search?: { title: string }[] } }>(api({ action: "query", list: "search", srsearch: query, srlimit: "3" }), headers) as { query?: { search?: { title: string }[] } };
   const out: { title: string; text: string }[] = [];
   for (const hit of search.query?.search ?? []) {
-    const page = await (await fetch(api({ action: "query", prop: "extracts", explaintext: "1", exsectionformat: "plain", titles: hit.title }), { headers })).json() as { query?: { pages?: { extract?: string }[] } };
+    const page = await getJson<{ query?: { pages?: { extract?: string }[] } }>(api({ action: "query", prop: "extracts", explaintext: "1", exsectionformat: "plain", titles: hit.title }), headers) as { query?: { pages?: { extract?: string }[] } };
     const text = page.query?.pages?.[0]?.extract;
     if (text && text.length > 200) out.push({ title: hit.title, text });
   }
@@ -78,7 +92,7 @@ async function verify() {
   const rows: string[] = [];
   for (const claim of researchView(book, state).claims) {
     if (claim.status === "supported" || claim.status === "excluded" || !claim.anchorCurrent) { tally.skipped++; continue; }
-    if (!["fact", "estimate", "quotation"].includes(claim.kind)) {
+    if (!(process.env.SH_VERIFY_KINDS ?? "fact,estimate,quotation").split(",").includes(claim.kind)) {
       // 해석·재현은 사실 주장이 아니라 사람이 판단할 몫: 자동으로 건드리지 않는다.
       tally.skipped++; continue;
     }
@@ -110,4 +124,20 @@ function status() {
   })();
 }
 
-if (mode === "fetch") await fetchSources(); else if (mode === "verify") await verify(); else await status();
+async function addFocus() {
+  const [lang, title, ...kw] = extra;
+  if (!lang || !title) { console.error("사용: ... add <episode-id> <ko|en> \"문서 제목\" 키워드..."); process.exit(1); }
+  const pages = await wiki(lang, title);
+  const page = pages.find((p) => p.title.toLowerCase() === title.toLowerCase()) ?? pages[0];
+  if (!page) { console.error("문서를 찾지 못했습니다."); process.exit(1); }
+  const score = (c: string) => kw.filter((w) => c.toLowerCase().includes(w.toLowerCase())).length;
+  const top = chunks(page.text, 700).map((c, i) => ({ c, i })).sort((a, b) => score(b.c) - score(a.c)).filter((x) => score(x.c) > 0).slice(0, 3);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const { c, i } of top) {
+    const url = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}`;
+    await mutate({ type: "put-source", source: { title: page.title, url, publisher: `Wikipedia ${lang} (CC BY-SA)`, date: today, excerpt: c.slice(0, 1200), locator: `키워드 단락 ${i + 1}` } });
+    console.log(`  + [${lang}] ${page.title} — 단락 ${i + 1} (일치 ${score(c)})`);
+  }
+}
+
+if (mode === "add") await addFocus(); else if (mode === "fetch") await fetchSources(); else if (mode === "verify") await verify(); else await status();

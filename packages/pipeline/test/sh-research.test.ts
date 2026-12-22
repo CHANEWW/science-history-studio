@@ -22,7 +22,7 @@ vi.mock("../../agents/src/runner.ts", async (orig) => {
 const wikiJson = (url: string) => url.includes("list=search")
   ? { query: { search: [{ title: "갈릴레오 갈릴레이" }] } }
   : { query: { pages: [{ extract: "갈릴레오는 1610년 1월 목성의 위성을 관측했다. ".repeat(20) }] } };
-beforeAll(() => { process.env.SHR_DIR = dir; vi.stubGlobal("fetch", async (u: string) => ({ json: async () => wikiJson(String(u)) })); });
+beforeAll(() => { process.env.SHR_DIR = dir; vi.stubGlobal("fetch", async (u: string) => ({ text: async () => JSON.stringify(wikiJson(String(u))) })); });
 afterAll(() => vi.unstubAllGlobals());
 
 test("fetch → claims → verify: 근거가 발췌문에 있을 때만 확인됨", async () => {

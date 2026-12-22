@@ -137,7 +137,7 @@ export const KOREAN_PAUSES =
  * 맞게 한눈에 이해되며, 나레이션의 읽는 흐름과 호흡이 서사 전개에 맞아야 한다. 규칙 원문은 science-history/config/quality.yaml.
  */
 export const NARRATIVE_FLOW =
-  "Narrative continuity: build the whole video around one clear through-line. No scene or topic may jump abruptly; the end of each scene sets up the next with a cause-and-effect link or a transition sentence, and a new topic is introduced by a bridge that names what changed. Script and subtitles must agree: write lines a viewer understands in a single reading, short enough for the subtitle display time, and let the narration's rhythm and breathing (sentence length, pauses, commas) follow the story's pace, slower on key reveals and faster in build-ups.";
+  "Narrative continuity: build the whole video around one clear through-line. No scene or topic may jump abruptly; the end of each scene sets up the next with a cause-and-effect link or a transition sentence, and a new topic is introduced by a bridge that names what changed. Script and subtitles must agree: write lines a viewer understands in a single reading, short enough for the subtitle display time, and let the narration's rhythm and breathing (sentence length, pauses, commas) follow the story's pace, slower on key reveals and faster in build-ups. Verifiability: every factual sentence must be directly supported by the provided source excerpts; do not add times, objects, quotes or motives the excerpts do not state, and keep interpretive or rhetorical statements to a minimum (a question to the viewer is fine).";
 
 export function screenwriter(brief: EpisodeBrief, story: StoryOut, deps?: AgentDeps): Promise<AgentResult<ScriptOut>> {
   const wpm = wordsPerMinute(brief);

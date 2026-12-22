@@ -39,6 +39,19 @@ if [ $CONT = 0 ]; then
 fi
 
 ID=$(cat .last-episode); echo "에피소드: $ID"
+
+# 검증 게이트 (2026-12-22 규칙): 돈·시간이 드는 그림·음성·렌더 전에 사실 확인을 통과해야 한다.
+# 기준: 출처와 다른 주장 0건, 전체 주장 중 확인됨 80% 이상. 못 미치면 여기서 종료 코드 3.
+step "4.5 검증 게이트"
+SH_VERIFY_KINDS=fact,estimate,quotation,reconstruction,interpretation pnpm tsx scripts/sh-research.ts verify "$ID" 2>&1 | tee -a "$LOG" | tail -30
+STAT=$(pnpm tsx scripts/sh-research.ts status "$ID" 2>&1 | tail -1); echo "$STAT"
+SUP=$(echo "$STAT" | grep -oE "supported: *[0-9]+" | grep -oE "[0-9]+" | head -1)
+DIS=$(echo "$STAT" | grep -oE "(disputed|contradicted)[^0-9]*[0-9]+" | grep -oE "[0-9]+" | head -1)
+TOT=$(echo "$STAT" | grep -oE "주장 [0-9]+" | grep -oE "[0-9]+")
+if [ "${DIS:-0}" -gt 0 ] || [ "${TOT:-0}" -eq 0 ] || [ $(( ${SUP:-0} * 100 / ${TOT:-1} )) -lt 80 ]; then
+  echo "검증 기준 미달: 그림·음성·렌더를 시작하지 않았습니다. 대본을 고치거나 출처를 보강한 뒤  bash make.sh --continue"
+  exit 3
+fi
 step "5. 대본 승인 → 인물·장소 그림 (가장 오래 걸림)"
 run episode approve "$ID" script
 TAIL=20 run episode run "$ID"
