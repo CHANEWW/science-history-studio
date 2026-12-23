@@ -49,6 +49,8 @@ export function Thumbnail({ timeline, shotId, side, title }: ThumbnailProps) {
           fontSize: size,
           fontWeight: timeline.typography ? TYPOGRAPHY_PAIRS[timeline.typography.pair].heading.weight : 900,
           lineHeight: 1.02,
+          // Korece/CJK başlık sözcüğün ortasından bölünmez.
+          wordBreak: "keep-all",
           letterSpacing: -1,
           color: "white",
           WebkitTextStroke: `${Math.round(size / 24)}px #0b0b0f`,

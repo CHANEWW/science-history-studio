@@ -367,7 +367,7 @@ describe("bölüm kompozisyonu", () => {
     cleanup();
     Object.assign(clock, { width: 1080, height: 1920 });
     const tall = board(20).el;
-    // Dikeyde sahne 0,73125 ölçekle ortalanır (x -162, y 565,1); tahta onunla hizalı ve sağdaki düğme şeridinin solunda.
+    // Dikeyde tahta 0,73125 ölçekle ortalanır (x -162, y 565,1); tahta onunla hizalı ve sağdaki düğme şeridinin solunda.
     expect(parseFloat(tall.style.left)).toBeCloseTo(-162 + 440 * 0.73125, 2);
     expect(parseFloat(tall.style.top)).toBeCloseTo(565.125 + 250 * 0.73125, 2);
     expect(parseFloat(tall.style.width)).toBeCloseTo(1040 * 0.73125, 2);

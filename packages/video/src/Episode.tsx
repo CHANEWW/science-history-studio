@@ -69,14 +69,15 @@ function Clip({ visual }: { visual: Visual }) {
 
 /**
  * Manim tahtası: koyu yarı saydam panelde saydam klip (formül/grafik). Ekrana sabittir (kamera hareketi uygulanmaz),
- * yatayda ortada, bilgi kartının altında ve altyazı bandının üstünde; dikey videoda sahneyle birlikte ölçeklenir.
+ * yatayda ortada, bilgi kartının altında ve altyazı bandının üstünde; dikey videoda platform düğmelerine taşmayacak
+ * kadar ölçeklenir (1,3 kat).
  */
 function MathBoard({ url }: { url: string }) {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const k = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
-  // Tahta sahne tuvalinde (1920×1080) tanımlı; sahne gibi ölçeklenip ortalanır (dikeyde sahneyle hizalı kalır).
-  const fit = stageFit(width, height);
+  // Tahta sahne tuvalinde (1920×1080) tanımlı ve ortalanır; dikeyde sahnenin yakın çekimi tahtayı taşıracağı için sınırlı.
+  const fit = height > width ? Math.min(stageFit(width, height), (width / 1920) * 1.3) : stageFit(width, height);
   const ox = (width - 1920 * fit) / 2;
   const oy = (height - 1080 * fit) / 2;
   return (

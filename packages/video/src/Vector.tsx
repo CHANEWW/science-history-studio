@@ -2610,11 +2610,12 @@ interface PlacedText {
 }
 
 /**
- * Sahnenin (1920×1080 tuval) videoya ölçeği: aynı oranda 1; dikeyde tam sığdırma sahneyi çok küçültür, 1,3 kat yakın
- * çekim (kenarlardan ~%12 kırpılır); yatay/kareye yakın oranlarda büyütme yok.
+ * Sahnenin (1920×1080 tuval) videoya ölçeği: aynı oranda 1; dikeyde tam sığdırma sahneyi çok küçültür, VERTICAL_ZOOM kat yakın
+ * çekim (kenarlar kırpılır; kişiler ve nesneler contentFit ile korunur); yatay/kareye yakın oranlarda büyütme yok.
  */
+export const VERTICAL_ZOOM = 1.8;
 export function stageFit(width: number, height: number): number {
-  return Math.min(height / H, (width / W) * (width < height ? 1.3 : 1));
+  return Math.min(height / H, (width / W) * (width < height ? VERTICAL_ZOOM : 1));
 }
 
 /** Dikeyde içeriğin görünen bandın kenarına bırakılan pay (tuval px). */
@@ -2668,6 +2669,8 @@ export function layoutTexts(
   // Dayanağı olmayan etiket (adı geçen kişi bu çekimde yok) gösterilmez ve sınırdan yer kapmaz: ayıklama sınırdan önce.
   const anchors = new Map(texts.filter((text) => text.style === "label").map((text) => [text, anchor(text)]));
   const shown = texts.filter((text) => text.style !== "label" || anchors.get(text)).slice(0, MAX_TEXTS);
+  // Dikeyde kart, görünen tuvalin sol kenarının içinde başlar (yakın ölçek büyüdükçe kenar içeri gelir).
+  const margin = vertical ? Math.max(CARD.verticalX, bounds.left + 40) : CARD.x;
   let cardBottom = CARD.top;
   const card = shown
     .filter((text) => text.style !== "label")
@@ -2676,11 +2679,10 @@ export function layoutTexts(
       const y = cardBottom;
       const height = lines * size * 1.15 + size * 0.3;
       cardBottom += height + CARD.gap;
-      return { text, x: vertical ? CARD.verticalX : CARD.x, y, size, height, card: true };
+      return { text, x: margin, y, size, height, card: true };
     });
   // Kart sol üstte bir karakterin başını ya da kaldırdığı kolunu örtüyorsa (3 Kas, Pascal: "1970" kartı sevinen kişinin
   // elinin üstündeydi) ve sağ üst belirgin biçimde boşsa kart sağa, sağa yaslı geçer.
-  const margin = vertical ? CARD.verticalX : CARD.x;
   const blockWidth = Math.max(0, ...card.map((c) => plateWidth(c.text.text, c.size, CARD.width)));
   const block = (x: number): Box => ({ x, y: CARD.top, w: blockWidth, h: cardBottom - CARD.top });
   const covered = (b: Box) => occupied.reduce((n, o) => n + overlap(b, o), 0) * weight;

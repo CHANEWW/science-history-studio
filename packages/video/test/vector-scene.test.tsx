@@ -2648,7 +2648,7 @@ describe("vektör sahne: yazılar", () => {
     expect(card.dataset.text).toBe("card");
     expect(card).toMatchObject({ style: expect.objectContaining({ left: "72px", top: "64px", textAlign: "left" }) });
     expect(card.querySelector("span")!.style.borderLeft).toContain("6px solid");
-    expect(textAt({ text: "1923", style: "number" }, 150, [], { width: 1080, height: 1920 }).el.style.left).toBe("300px");
+    expect(textAt({ text: "1923", style: "number" }, 150, [], { width: 1080, height: 1920 }).el.style.left).toBe("466.666667px");
   });
 
   describe("kişi etiketi kişiye bağlıdır", () => {
@@ -2789,12 +2789,12 @@ describe("vektör sahne: yazılar", () => {
   });
 
   it("dikey videoda kişi etiketi tuvalin görünen kısmında ve sağdaki platform düğmelerinin solunda kalır", () => {
-    // 9:16: sahne 0,73125 ölçekle, x -162'den başlar; görünen tuval ~221..1698, düğme şeridi tuvalde ~1493'ten sonra.
-    expect(stageFit(1080, 1920)).toBeCloseTo(0.73125);
+    // 9:16: sahne 1,0125 ölçekle, x -432'den başlar; görünen tuval ~427..1493, düğme şeridi tuvalde ~1345'ten sonra.
+    expect(stageFit(1080, 1920)).toBeCloseTo(1.0125);
     expect(stageFit(1920, 1080)).toBe(1);
     const b = tagBounds(1080, 1920);
-    expect(b.left).toBeCloseTo(162 / 0.73125);
-    expect(b.right).toBeCloseTo((1080 - 150 + 162) / 0.73125);
+    expect(b.left).toBeCloseTo(432 / 1.0125);
+    expect(b.right).toBeCloseTo((1080 - 150 + 432) / 1.0125);
     expect(tagBounds(1920, 1080)).toEqual({ left: 0, right: 1920 });
     expect(tagBounds(1080, 1080)).toEqual({ left: 0, right: 1920 });
     const t = VectorShot.shape.texts.parse([{ text: "Bill Gates", x: 1650, y: 400 }])[0]!;
@@ -2804,6 +2804,9 @@ describe("vektör sahne: yazılar", () => {
     expect(tall!.x).toBeLessThan(b.right - 100);
     const [left] = layoutTexts([{ ...t, x: 100 }], true, undefined, b);
     expect(left!.x).toBeGreaterThan(b.left + 100);
+    // Bilgi kartı da kırpılan kenarın içinde başlar.
+    const [card] = layoutTexts([{ ...t, style: "title" }], true, undefined, b);
+    expect(card!.x).toBeCloseTo(b.left + 40);
   });
 });
 
@@ -3423,9 +3426,9 @@ describe("vektör sahne: arka plan, harita ve kadraj", () => {
     expect(mirrored!.x - 900).toBeCloseTo(-(held!.x - 900), 0);
   });
 
-  it("dikey kadrajda sahne 1,3 kat yakın çekimle ortalanır, boşluğu bulanık arka plan doldurur", () => {
+  it("dikey kadrajda sahne 1,8 kat yakın çekimle ortalanır, boşluğu bulanık arka plan doldurur", () => {
     const c = scene({ background: "room" }, { width: 1080, height: 1920 });
-    const fit = (1080 / 1920) * 1.3;
+    const fit = (1080 / 1920) * 1.8;
     const box = [...c.querySelectorAll("div")].find((d) => d.style.transformOrigin === "0 0" || d.style.transformOrigin === "0px 0px") as HTMLElement;
     expect(box.style.transform).toBe(`scale(${fit})`);
     expect(parseFloat(box.style.left)).toBeCloseTo((1080 - 1920 * fit) / 2);
@@ -3434,7 +3437,7 @@ describe("vektör sahne: arka plan, harita ve kadraj", () => {
   });
 
   it("dikeyde iki kenara yerleşmiş kişiler kesilmesin diye sahne küçülür; ortadaki içerikte, yakın çekimde ve tahtalı çekimde ölçek aynı", () => {
-    const base = (1080 / 1920) * 1.3;
+    const base = (1080 / 1920) * 1.8;
     const scale = (c: HTMLElement) => {
       const box = [...c.querySelectorAll("div")].find((d) => d.style.transformOrigin === "0 0" || d.style.transformOrigin === "0px 0px") as HTMLElement;
       return Number(/scale\(([\d.]+)\)/.exec(box.style.transform)![1]);
@@ -3462,7 +3465,7 @@ describe("vektör sahne: arka plan, harita ve kadraj", () => {
   });
 
   it("contentFit: içerik yoksa ya da bantta ise ölçek aynı; taşan içerik kadar küçülür, en çok tuvalin tamamı", () => {
-    const base = (1080 / 1920) * 1.3;
+    const base = (1080 / 1920) * 1.8;
     expect(contentFit(1080, base, [])).toBe(base);
     expect(contentFit(1080, base, [700, 1200])).toBe(base);
     expect(contentFit(1080, base, [100, 1800])).toBeCloseTo(1080 / (2 * (860 + 30)));
