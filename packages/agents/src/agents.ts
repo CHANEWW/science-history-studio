@@ -139,6 +139,13 @@ export const KOREAN_PAUSES =
 export const NARRATIVE_FLOW =
   "Narrative continuity: build the whole video around one clear through-line. No scene or topic may jump abruptly; the end of each scene sets up the next with a cause-and-effect link or a transition sentence, and a new topic is introduced by a bridge that names what changed. Script and subtitles must agree: write lines a viewer understands in a single reading, short enough for the subtitle display time, and let the narration's rhythm and breathing (sentence length, pauses, commas) follow the story's pace, slower on key reveals and faster in build-ups. Verifiability: every factual sentence must be directly supported by the provided source excerpts; do not add times, objects, quotes or motives the excerpts do not state, and keep interpretive or rhetorical statements to a minimum (a question to the viewer is fine).";
 
+/**
+ * 한국어 단위·영문 이름 표기 (2026-12-23 찬우님 지시: "100t"를 "백티"로, "150m"를 "백오십엠"으로 읽었고 "Ship 43은" 자막을
+ * "십 포티쓰리는"으로 읽었다). 읽기와 조사는 코드(pipeline korean.ts)가 맞추고, 대본 단계는 표기를 고정한다.
+ */
+export const KOREAN_UNITS =
+  "Units are science: check every number's unit against the source excerpts (never convert or guess a unit), and write them as standard symbols attached to the number (100t, 150m, 12.5km, 28,000km/h) or as Korean words (22.5시간, 24기); code reads them aloud as 백톤, 백오십미터, 십이점오킬로미터, 이십이점오시간. After a number, unit or Latin name, choose the particle that matches how it is SAID in Korean, because the subtitle must match the voice: 'Ship 43는' (포티쓰리는), 'SN15이' (피프틴이), 'Ship 36가' (서티식스가), '150m를' (미터를).";
+
 export function screenwriter(brief: EpisodeBrief, story: StoryOut, deps?: AgentDeps): Promise<AgentResult<ScriptOut>> {
   const wpm = wordsPerMinute(brief);
   const targetWords = Math.round((brief.targetSec / 60) * wpm);
@@ -154,7 +161,7 @@ Rules:
 - Total narration ≈ ${targetWords} words (${wpm} wpm for this voice/language). This is a hard length budget: stay within ±10%. ${brief.targetSec <= 150 ? "Short film: write 10–14 scenes of roughly 7–12 seconds each (one image-worthy idea per scene, never fewer than 10)." : "Scenes 20–60 seconds each."}
 - Open with the story's hook moment, not a greeting. End every scene with a forward pull that the next scene answers, preferably a consequence or a "but"; use a question for at most one scene in four, never two in a row. Use callbacks to earlier details. The final scene is a reflective close: one sentence recalling the core idea, then one open question that ties it to the viewer's own life (e.g. "So what does your night sky look like today?"); no thank-you or goodbye lines.
 - No filler ("as we all know", "interestingly"), no repetition of the same fact, rhetorical questions at most once per scene, no calls to subscribe.
-- Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? `\n- ${KOREAN_PAUSES}` : ""}
+- Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? `\n- ${KOREAN_PAUSES}\n- ${KOREAN_UNITS}` : ""}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
 - ${NARRATIVE_FLOW}
 ${RESEARCH_POLICY}
@@ -184,7 +191,7 @@ Check and fix:
 - Clarity: could a curious 15-year-old follow every step? Define jargon in passing with an image, not a lecture.
 - Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull (mostly consequences or "but", questions in at most one scene in four). Keep the scene count and the reflective closing question of the final scene (no thank-you lines).
 - Accuracy: remove or soften any claim that is not well established. Never add new facts you are unsure of.
-- Speakability in ${brief.lang}: short sentences, no tongue-twisters. ${NUMBERS_AND_NAMES}
+- Speakability in ${brief.lang}: short sentences, no tongue-twisters. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? ` ${KOREAN_UNITS}` : ""}
 - Length: keep total narration ≈ ${targetWords} words (±10%).
 Keep scene ids, beatIds and location names unchanged; you may rewrite narration, emotion and visualIntent. notes: the most important problems you fixed, in English, one line each, phrased as general rules a writer should follow next time.${lessonsBlock(brief.lessons)}
 ${RESEARCH_POLICY}

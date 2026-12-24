@@ -355,6 +355,8 @@ export const VectorLayer = z.object({
   expression: VectorExpression.optional(),
   screen: VectorScreen.optional(),
   say: VectorSay.optional(),
+  /** 이 그림이 가리키는 대상을 부르는 낱말 (대본 표기 그대로). 코드가 그 낱말을 말하는 순간에 등장시킨다. */
+  cue: z.string().max(40).optional().describe("Only when the narration names two or more things in turn: the exact word(s) of this scene's narration that name this layer's subject (e.g. \"스타십\"); code makes the layer appear at the moment that word is spoken"),
 });
 export type VectorLayer = z.infer<typeof VectorLayer>;
 

@@ -62,15 +62,15 @@ describe("Korean lexicon", () => {
   it("replaces Latin terms and keeps Hangul particles", () => {
     const ko = LEXICON.ko!;
     const plan = sayPlan("NASA가 GPS를 쓰고, 속도는 7 km/s입니다. Newton의 Principia.", ko, "ko");
-    expect(plan.spoken).toBe("나사가 지피에스를 쓰고, 속도는 7 km/s입니다. 뉴턴의 프린키피아.");
+    expect(plan.spoken).toBe("나사가 지피에스를 쓰고, 속도는 초속 칠킬로미터입니다. 뉴턴의 프린키피아.");
   });
 
   it("한국어: 비율은 한자어 수로 읽는다 (3 대 1 → 삼 대 일)", () => {
     const ko = {};
     expect(sayPlan("우성과 열성이 3 대 1로 나온다. 9 대 3 대 3 대 1, 3:1, (9:3:3:1)은 같다", ko, "ko").spoken).toBe("우성과 열성이 삼 대 일로 나온다. 구 대 삼 대 삼 대 일, 삼 대 일, (구 대 삼 대 삼 대 일)은 같다");
     expect(sayPlan("하지만 3 대 1은 이상적이다", ko, "ko").spoken).toBe("하지만 삼 대 일은 이상적이다");
-    // 숫자 사이에 끼지 않은 "대", 다른 언어, 소수·큰 수는 그대로 둔다.
-    expect(sayPlan("3 대학 2 대 가족 1.5:2 100000000:1", ko, "ko").spoken).toBe("3 대학 2 대 가족 1.5:2 100000000:1");
+    // 숫자 사이에 끼지 않은 "대", 다른 언어, 큰 수는 그대로 두고, 소수는 점으로 읽는다.
+    expect(sayPlan("3 대학 2 대 가족 1.5:2 100000000:1", ko, "ko").spoken).toBe("3 대학 2 대 가족 일점오:2 100000000:1");
     expect(sayPlan("3 대 1", ko, "en").spoken).toBe("3 대 1");
   });
   it("한국어: 숫자 뒤의 '개월'은 한자어 수로 읽는다", () => {
@@ -92,8 +92,8 @@ describe("Korean lexicon", () => {
   });
 
   it("한국어: '떠 당시'는 붙여 읽지 않게 쉼표를 넣고, 다른 '떠'는 그대로", () => {
-    expect(sayPlan("기구를 타고 52시간을 떠 당시 세계 기록을 세웠다", [], "ko").spoken).toContain("떠, 당시");
-    expect(sayPlan("구름이 떠 있었다", [], "ko").spoken).not.toContain("떠,");
+    expect(sayPlan("기구를 타고 52시간을 떠 당시 세계 기록을 세웠다", {}, "ko").spoken).toContain("떠, 당시");
+    expect(sayPlan("구름이 떠 있었다", {}, "ko").spoken).not.toContain("떠,");
   });
 
   it("한국어: '독일 수학자'는 낱말 경계에 쉼표를 넣고, 다른 경우는 그대로", () => {

@@ -7,6 +7,18 @@ retry: { regenerate_failed_scene_only: true, max_attempts: 3 }
 narrative:
   context_flow: true          # 영상 전체 문맥이 드러나게 구성, 장면·화제가 뜬금없이 점프하지 않게 앞뒤 인과와 전환 문장을 자연스럽게 연결
   subtitle_script_match: true # 서사에 맞게 시청자가 단번에 이해할 자막, 나레이션 읽는 흐름과 호흡도 서사 전개에 맞춰 자연스럽게
+# 2026-12-23부터: 읽기·자막·그림 일치 (찬우님 지시, 반드시 적용).
+speech:
+  units_verified: true            # 숫자의 단위는 출처와 대조해 확인한다 (환산·추측 금지)
+  units_read_in_korean: true      # 100t=백톤, 150m=백오십미터, 12.5km=십이점오킬로미터, 22.5시간=이십이점오시간 (pipeline korean.ts)
+  caption_matches_voice: true     # 자막 조사는 읽는 말에 맞춘다: "Ship 43는"(포티쓰리는). 조사가 어긋난 채로 두지 않는다
+  picture_matches_words: true     # 이름을 차례로 말할 때 그 이름의 그림이 그 순간에 나온다 (층의 cue, pipeline cue.ts)
+# 2026-12-24부터: 자막 내용이 그림에 잘 드러나야 한다 (찬우님 지시, 반드시 적용). 연출 지시문 STAGING_RULES(packages/agents/src/vector.ts)와 화면 검토 off_story(review.ts)에 반영.
+subtitle_visuals:
+  subject_on_screen: true    # 자막이 말하는 대상이 그 순간 화면에 한눈에 알아볼 크기로 나온다. 인물이 서서 말하는 것만으로는 안 된다
+  action_shown: true         # 말하는 동작이 보인다: 날았다고 하면 날고 있고, 세워 둔 그림은 안 된다
+  period_correct: true       # 그 시점의 모습으로 그린다: 글라이더에 엔진·프로펠러가 있으면 안 된다
+  check_before_upload: true  # 업로드 전에 자막과 화면을 장면별로 대조하고, 어긋나면 고친다
 # 2026-12-22부터: 사실 확인을 그림·음성·렌더보다 먼저 통과해야 한다. 통과 전에는 제작을 진행하지 않는다.
 verification: { before_production: true, min_supported_ratio: 0.8, max_disputed: 0 }
 # 2026-12-16부터: 앞으로 만드는 모든 영상은 본편과 함께 쇼츠(세로 .short.mp4)도 만들고, 업로드 때도 본편에 맞는 쇼츠를 같이 올린다.

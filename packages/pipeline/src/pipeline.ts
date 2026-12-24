@@ -166,6 +166,7 @@ import { posterMs } from "./footage.ts";
 import { posterFrame } from "./footage-media.ts";
 import { buildTimeline, clipSeconds, resolveShotTimes, sceneOffsets, toSrt } from "./timing.ts";
 import { assignReverseViews, reverseCandidates, varyShotSizes } from "./variety.ts";
+import { withCues } from "./cue.ts";
 import { withKey } from "./key-prop.ts";
 import { nameTags } from "./name-tags.ts";
 import { addsNoDefect, withNarratedActions, withNarratedMoods } from "./narrated-action.ts";
@@ -1508,7 +1509,12 @@ export class EpisodePipeline {
     const usable = new Set([...characters, ...Object.keys(props).filter((id) => !isBackground(id))]);
     let dropped = 0;
     let clones = 0;
-    const shots = out.shots.map((s) => {
+    // 컷 시각은 음성 낱말로 잰다. 음성은 이 단계 전에 늘 만들어져 있다.
+    /* v8 ignore next -- 방어 코드 */
+    const voice = state.voice?.[scene.id] ?? { words: [], durationMs: 0 };
+    /* v8 ignore next -- 낱말 없는 음성에 대한 방어 코드 */
+    const wordStart = (i: number) => voice.words[Math.min(out.shots[i]!.startWord, voice.words.length - 1)]?.startMs ?? 0;
+    const shots = out.shots.map((s, index) => {
       const known = keepShotLayers(
         s.spec,
         s.spec.layers.map((l) => usable.has(l.asset)),
@@ -1531,7 +1537,12 @@ export class EpisodePipeline {
         camera: "static" as const,
         ambience: s.ambience,
         // Anlatılan nesne: yönetmen vermediyse açıklamadan (kamera ona yaklaşır, küçükse balon açılır).
-        vector: withKey({ ...unique, background }, s.description, (id) => props[id]?.kind === "prop"),
+        vector: withCues(
+          withKey({ ...unique, background }, s.description, (id) => props[id]?.kind === "prop"),
+          voice.words,
+          index === 0 ? 0 : wordStart(index),
+          index + 1 < out.shots.length ? wordStart(index + 1) : voice.durationMs,
+        ),
       };
     });
     this.log(

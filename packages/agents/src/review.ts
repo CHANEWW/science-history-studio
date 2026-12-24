@@ -37,7 +37,7 @@ export type LessonTarget = z.infer<typeof LessonTarget>;
  * `always`: "uygulanmaz" denemez (her karede bakılacak şey); `severity`: ağır kusur 8 barajını tek başına geçirmez.
  */
 export const REVIEW_CHECKS = [
-  { id: "off_story", severity: "major", always: true, ask: "Does the frame show what the shot is about: its subject, its place and the people the intent names? fail when the subject or a named person is missing or the frame shows something else. Smaller mismatches go to other." },
+  { id: "off_story", severity: "major", always: true, ask: "Does the frame show what the shot is about: its subject, its place and the people the intent names? fail when the subject or a named person is missing, the frame shows something else, the thing the narration (the subtitle) names at this moment is absent, too small to recognise or the wrong version for its time, or its action is contradicted (said to fly but parked). Smaller mismatches go to other." },
   { id: "empty", severity: "major", always: true, ask: "Is there something meaningful on screen? fail when the frame is mostly bare or shows only an empty backdrop." },
   { id: "character_cut_off", severity: "major", always: false, ask: "Is a head or face cut by the frame edge, a person shown only as a sliver at a side edge, or a lower leg crossed by the bottom edge so that only part of a shin or a foot shows? Legs wholly below the edge in medium and close shots are intended (pass). na when there are no people." },
   { id: "character_floating", severity: "major", always: false, ask: "Do people and objects stand, sit or rest on something? fail when someone or something hangs in the air without a reason (wall items, signs and flying things are fine). na when nothing stands or rests." },

@@ -1,5 +1,8 @@
 import type { WordTiming } from "@ys/core";
+import { agreeParticle, sayKoreanNumber, sinoKorean } from "./korean.ts";
 import { attachSuffix, sayAbbreviation, sayNumber } from "./numbers.ts";
+
+export { sinoKorean };
 
 /**
  * Seslendirmede yabancı terimlerin okunuşu (3 Kas, kullanıcı: Gemini TTS Türkçe anlatımın içindeki "C++"yı "si artı
@@ -164,20 +167,6 @@ function split(token: string): { lead: string; core: string; tail: string } {
   return { lead, core, tail: rest.slice(core.length) };
 }
 
-/** 한자어 수 읽기 ("14" → "십사", "1572" → "천오백칠십이"). 일 단위 앞의 "일"은 십·백·천·만 앞에서 생략한다. */
-const SINO = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
-export function sinoKorean(n: number): string {
-  if (n === 0) return "영";
-  const under = (v: number): string =>
-    [[1000, "천"], [100, "백"], [10, "십"]].reduce((out, [unit, name]) => {
-      const d = Math.floor((v % ((unit as number) * 10)) / (unit as number));
-      return out + (d === 0 ? "" : (d === 1 ? "" : SINO[d]!) + name);
-    }, "") + SINO[v % 10]!;
-  const man = Math.floor(n / 10000);
-  const rest = n % 10000;
-  return (man ? (man === 1 ? "" : under(man)) + "만" : "") + (rest ? under(rest) : "");
-}
-
 /**
  * 한국어: 숫자 바로 뒤에 붙은 "개월"은 한자어 수로 읽는다 ("14개월" → "십사개월"; TTS가 "열네 개월"로 읽는 일이 있다).
  * 조사가 붙어도 유지된다 ("14개월을" → "십사개월을"). 쉼표가 든 수와 1만 이상도 처리한다.
@@ -323,6 +312,12 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
         i++;
         continue;
       }
+      const measure = lang === "ko" ? sayKoreanNumber(tokens, i) : undefined;
+      if (measure) {
+        groups.push({ written: measure.written, spoken: measure.spoken.split(/\s+/) });
+        i += measure.take;
+        continue;
+      }
       const light = lang === "ko" ? sayKoreanLight(parts[i]!.core) : undefined;
       if (light) {
         groups.push({ written: [tokens[i]!], spoken: [`${parts[i]!.lead}${light}${parts[i]!.tail}`] });
@@ -357,7 +352,10 @@ export function sayPlan(text: string, terms: Record<string, string>, lang = ""):
     // Açılımla okunan kısaltmada ek yeniden kurulur ("ABD'ye" → "Amerika Birleşik Devletleri'ne"; numbers.ts).
     const expanded = lang === "tr" && /^\p{Lu}{2,6}$/u.test(first.core) && /\s/.test(hit.spoken);
     const tail = expanded ? last.tail.replace(/^(['’])(\p{L}+)/u, (_all, mark: string, suffix: string) => mark + attachSuffix(hit.spoken, suffix)) : last.tail;
-    const spoken = `${first.lead}${hit.spoken}${tail}`.split(/\s+/);
+    // 한국어: 읽는 말에 맞는 조사를 자막과 음성에 함께 쓴다 ("Ship 43은" → "Ship 43는").
+    const agreed = lang === "ko" ? agreeParticle(hit.spoken, tail) : tail;
+    if (agreed !== tail) written[written.length - 1] = written.at(-1)!.slice(0, written.at(-1)!.length - tail.length) + agreed;
+    const spoken = `${first.lead}${hit.spoken}${agreed}`.split(/\s+/);
     groups.push({ written, spoken });
     used[hit.written] = hit.spoken;
     i += hit.parts.length;

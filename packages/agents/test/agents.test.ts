@@ -134,6 +134,8 @@ describe("senaryo ajanları", () => {
     expect(a.system).not.toContain("glues neighbouring words");
     const ko = await capture((d) => screenwriter({ ...brief, lang: "ko" }, story, d));
     expect(ko.system).toContain("glues neighbouring words");
+    expect(ko.system).toContain("Units are science");
+    expect((await capture((d) => scriptDoctor({ ...brief, lang: "ko" }, story, script, d))).system).toContain("Units are science");
     expect(a.prompt).toBe(`Story:\n${JSON.stringify(story, null, 2)}`);
     const b = await capture((d) => scriptDoctor({ ...brief, lang: "en", wordsPerMinute: 100 }, story, script, d));
     expect(b.system).toContain("keep total narration ≈ 200 words");
