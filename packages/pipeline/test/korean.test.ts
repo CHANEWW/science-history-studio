@@ -8,6 +8,8 @@ const caption = (text: string, terms: Record<string, string> = {}) => sayPlan(te
 describe("한국어 숫자·단위 읽기", () => {
   it.each([
     ["100t을", "백톤을"],
+    ["125GeV였다.", "백이십오기가전자볼트였다."],
+    ["5σ는", "오시그마는"],
     ["300t을", "삼백톤을"],
     ["150m를", "백오십미터를"],
     ["12.5km까지", "십이점오킬로미터까지"],
