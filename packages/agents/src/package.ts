@@ -21,7 +21,7 @@ export const PackageOut = z.object({
       to: z.string().describe("Id of the last scene of the Short (inclusive; may equal from)"),
       title: z.string().max(100).describe("YouTube Shorts title in the episode language, under 60 characters"),
     })
-    .describe("The best stretch of consecutive scenes for a vertical YouTube Short, 20-60 s in total: it must make sense on its own, open with a hook and end on a payoff"),
+    .describe("The best stretch of consecutive scenes for a vertical YouTube Short, 20-60 s in total: it must make sense on its own, its first scene's first sentence must be a question, a reversal or a shocking fact (never a greeting or a textbook introduction), and it must end on a payoff"),
 });
 export type PackageOut = z.infer<typeof PackageOut>;
 

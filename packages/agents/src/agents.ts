@@ -140,6 +140,13 @@ export const NARRATIVE_FLOW =
   "Narrative continuity: build the whole video around one clear through-line. No scene or topic may jump abruptly; the end of each scene sets up the next with a cause-and-effect link or a transition sentence, and a new topic is introduced by a bridge that names what changed. Script and subtitles must agree: write lines a viewer understands in a single reading, short enough for the subtitle display time, and let the narration's rhythm and breathing (sentence length, pauses, commas) follow the story's pace, slower on key reveals and faster in build-ups. Verifiability: every factual sentence must be directly supported by the provided source excerpts; do not add times, objects, quotes or motives the excerpts do not state, and keep interpretive or rhetorical statements to a minimum (a question to the viewer is fine).";
 
 /**
+ * 첫 3~5초 훅 (2026-12-26 찬우님 지시): 본편·쇼츠 모두 첫 문장이 질문·반전·충격 사실이어야 하고 교과서식 도입은 금지.
+ * 규칙 원문은 science-history/config/quality.yaml 의 hook.
+ */
+export const OPENING_HOOK =
+  "Opening hook (mandatory): the very first sentence must be spoken within 3-5 seconds and must itself be a question, a reversal or a shocking fact that the source excerpts support. Never open with a greeting, a textbook introduction ('today we will learn about ...', '오늘은 ~ 알아보겠습니다'), a definition, or a date followed by a long description: put the surprise first and the date or background after it.";
+
+/**
  * 한국어 단위·영문 이름 표기 (2026-12-23 찬우님 지시: "100t"를 "백티"로, "150m"를 "백오십엠"으로 읽었고 "Ship 43은" 자막을
  * "십 포티쓰리는"으로 읽었다). 읽기와 조사는 코드(pipeline korean.ts)가 맞추고, 대본 단계는 표기를 고정한다.
  */
@@ -164,6 +171,7 @@ Rules:
 - Narration must be speakable: no brackets, emojis, stage directions or URLs. ${NUMBERS_AND_NAMES}${/^ko/i.test(brief.lang) ? `\n- ${KOREAN_PAUSES}\n- ${KOREAN_UNITS}` : ""}
 - visualIntent (English) lists 2–3 concrete visual moments for a simple flat illustration (who is there, what they do, which object matters). location is in English; reuse location names exactly.${lessonsBlock(brief.lessons)}
 - ${NARRATIVE_FLOW}
+- ${OPENING_HOOK}
 ${RESEARCH_POLICY}
 ${SCRIPT_CLAIM_POLICY}`,
       prompt: `Story:\n${JSON.stringify(story, null, 2)}${researchBlock(brief.research)}`,
@@ -187,7 +195,7 @@ export function scriptDoctor(brief: EpisodeBrief, story: StoryOut, draft: Script
       schema: ScriptDoctorOut,
       system: `You are a script doctor for narrative YouTube explainers. Critique the draft, then return an improved full script.
 Check and fix:
-- Hook: do the first two sentences drop the viewer into a concrete moment and pose a question? If not, rewrite them.
+- Hook: do the first two sentences drop the viewer into a concrete moment and pose a question? If not, rewrite them. ${OPENING_HOOK}
 - Clarity: could a curious 15-year-old follow every step? Define jargon in passing with an image, not a lecture.
 - Pacing: cut repetition and filler; every scene must move the story; each scene ends with a forward pull (mostly consequences or "but", questions in at most one scene in four). Keep the scene count and the reflective closing question of the final scene (no thank-you lines).
 - Accuracy: remove or soften any claim that is not well established. Never add new facts you are unsure of.

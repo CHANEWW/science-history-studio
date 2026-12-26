@@ -7,6 +7,12 @@ retry: { regenerate_failed_scene_only: true, max_attempts: 3 }
 narrative:
   context_flow: true          # 영상 전체 문맥이 드러나게 구성, 장면·화제가 뜬금없이 점프하지 않게 앞뒤 인과와 전환 문장을 자연스럽게 연결
   subtitle_script_match: true # 서사에 맞게 시청자가 단번에 이해할 자막, 나레이션 읽는 흐름과 호흡도 서사 전개에 맞춰 자연스럽게
+# 2026-12-26부터: 첫 3~5초 훅 필수, 본편·쇼츠 모두 (찬우님 지시). 대본 프롬프트 OPENING_HOOK(packages/agents/src/agents.ts), 쇼츠 구간 선택(package.ts)에 반영.
+hook:
+  within_sec: 5              # 첫 3~5초 안에
+  opens_with: [question, reversal, shocking_fact]
+  forbid_textbook_intro: true  # "안녕하세요, 오늘은 ~ 알아보겠습니다" 금지
+  applies_to: [main, short]
 # 2026-12-23부터: 읽기·자막·그림 일치 (찬우님 지시, 반드시 적용).
 speech:
   units_verified: true            # 숫자의 단위는 출처와 대조해 확인한다 (환산·추측 금지)
