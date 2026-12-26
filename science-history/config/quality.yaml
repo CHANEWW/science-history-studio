@@ -31,3 +31,27 @@ verification: { before_production: true, min_supported_ratio: 0.8, max_disputed:
 outputs: { shorts: required, upload_with_short: true }
 # 쇼츠는 원본 에피소드의 이어지는 장면 구간으로 만든다(short 단계). 다운로드한 영상 파일을 조각내 편집하는 방식 금지. 원본 폴더가 없으면 임의로 우회하지 말고 먼저 묻는다.
 short_source: { from: episode_scenes, forbid_footage_recut: true }
+# 2026-12-26부터: 유튜브 예약 공개 기준 (찬우님 확정). 기존 매일 06:00 KST → 매일 07:00 KST, 본편 + 쇼츠 1쌍 동시 공개.
+release:
+  schedule_time_kst: "07:00"  # 매일 07:00 KST 예약
+  pair_time: same              # 본편과 쇼츠는 같은 시각(1쌍 동시 공개)
+  claude_upload: private_only  # 2026-12-23 지시: 클로드 업로드는 비공개까지만(별도 지시 전 공개·예약 전환 금지)
+# 2026-12-26부터: 유튜브 썸네일 v3-b 규격 (찬우님 확정, v2 AI 일러스트·남색·배지·부제 양식은 은퇴)
+thumbnail:
+  version: v3-b
+  size: [1280, 720]
+  format: jpeg
+  background: episode_frame    # AI 일러스트 금지 · 실제 본편 영상 프레임(자막 없는 핵심 장면), 상단 개념 배지는 크롭해 제거
+  tone: { brightness: 0.68, contrast: 1.18, color: 0.75, brightness_if_too_dark: [0.78, 0.90] }
+  bottom_gradient: { from: 0.58, to: 1.00, max_alpha: 170 }
+  text:
+    font: NotoSansCJKkr-Black
+    max_px: 112
+    side_margin_px: 40
+    color: "#F8F8F8"
+    shadow: { gaussian: true, offset_y: 4, alpha: 175, blur: 7 }
+    bottom_margin_px: 56
+    badge: false
+    subtitle: false
+    stroke: false
+  copy: { words: 3-5, style: colloquial_question_or_reversal, textbook_summary: false }
